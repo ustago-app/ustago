@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/auth_service.dart';
 import 'register_screen.dart';
 import 'home_screen.dart';
@@ -298,6 +299,28 @@ class _LoginScreenState extends State<LoginScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: () => launchUrl(
+                          Uri.parse('https://ustago-app.github.io/ustago/privacy.html'),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        child: const Text('Privacy Policy', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      ),
+                      const Text('•', style: TextStyle(color: Colors.grey)),
+                      TextButton(
+                        onPressed: () => launchUrl(
+                          Uri.parse('https://ustago-app.github.io/ustago/terms.html'),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        child: const Text('Terms of Service', style: TextStyle(fontSize: 12, color: Colors.grey)),
                       ),
                     ],
                   ),
