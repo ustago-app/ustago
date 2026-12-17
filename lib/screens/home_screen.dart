@@ -3836,54 +3836,105 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      child: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (idx) {
-          if (idx == 1) {
-            _ShortsVideoThumbnail.pauseAndReleaseAll();
-          } else {
-            _ShortsVideoThumbnail.resumeAll();
-          }
-          setState(() => _currentIndex = idx);
-        },
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: const Color(0xFF1769D2),
-        unselectedItemColor: const Color(0xFF94A3B8),
-        selectedFontSize: 10.5,
-        unselectedFontSize: 10,
-        elevation: 0,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_filled),
-            label: 'Ana səhifə',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (idx) {
+              if (idx == 1) {
+                _ShortsVideoThumbnail.pauseAndReleaseAll();
+              } else {
+                _ShortsVideoThumbnail.resumeAll();
+              }
+              setState(() => _currentIndex = idx);
+            },
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: Colors.white,
+            selectedItemColor: const Color(0xFF1769D2),
+            unselectedItemColor: const Color(0xFF94A3B8),
+            selectedFontSize: 10.5,
+            unselectedFontSize: 10,
+            elevation: 0,
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.home_outlined),
+                activeIcon: Icon(Icons.home_filled),
+                label: 'Ana səhifə',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.play_circle_outline),
+                activeIcon: Icon(Icons.play_circle_fill),
+                label: 'Shorts',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.storefront_outlined),
+                activeIcon: Icon(Icons.storefront_rounded),
+                label: 'Alış-Satış',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.map_outlined),
+                activeIcon: Icon(Icons.map_rounded),
+                label: 'Xəritə',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.chat_bubble_outline),
+                activeIcon: Icon(Icons.chat_bubble),
+                label: 'Mesajlar',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.person_outline),
+                activeIcon: Icon(Icons.person),
+                label: 'Profil',
+              ),
+            ],
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.play_circle_outline),
-            activeIcon: Icon(Icons.play_circle_fill),
-            label: 'Shorts',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.storefront_outlined),
-            activeIcon: Icon(Icons.storefront_rounded),
-            label: 'Alış-Satış',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.map_outlined),
-            activeIcon: Icon(Icons.map_rounded),
-            label: 'Xəritə',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.chat_bubble_outline),
-            activeIcon: Icon(Icons.chat_bubble),
-            label: 'Mesajlar',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Profil',
-          ),
+          if (kIsWeb)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8FAFC),
+                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  InkWell(
+                    onTap: () => launchUrl(
+                      Uri.parse('https://ustago-app.github.io/ustago/privacy.html'),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: const Text(
+                      'Privacy Policy',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF1769D2),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const Text(
+                    '  •  ',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                  ),
+                  InkWell(
+                    onTap: () => launchUrl(
+                      Uri.parse('https://ustago-app.github.io/ustago/terms.html'),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: const Text(
+                      'Terms of Service',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF1769D2),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -6641,7 +6692,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
                     Text(
-                      'Tətbiq: UstaGo (Rəsmi TikTok Partner)',
+                      'Tətbiq: UstaGo (TikTok Login Kit)',
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                     ),
                     SizedBox(height: 4),
