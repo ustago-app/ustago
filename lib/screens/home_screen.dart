@@ -6697,12 +6697,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Tələb olunan icazələr: user.info.basic, video.list',
+                      'Tələb olunan icazə: user.info.basic (TikTok Login Kit)',
                       style: TextStyle(color: Color(0xFF25F4EE), fontSize: 11),
                     ),
                     SizedBox(height: 6),
                     Text(
-                      'UstaGo profilinizi bağlayaraq TikTok-dakı bütün sənət və təmir videolarınızı müştərilərə canlı nümayiş etdirə bilərsiniz.',
+                      'UstaGo profilinizi TikTok Login Kit ilə bağlayaraq TikTok profil məlumatınızı təsdiqləyə və işlərinizi müştərilərə nümayiş etdirə bilərsiniz.',
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
@@ -6763,7 +6763,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       // Rəsmi TikTok OAuth linkini açırıq
                       final authUrl =
-                          'https://www.tiktok.com/v2/auth/authorize/?client_key=aw7707302381934888980&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
+                          'https://www.tiktok.com/v2/auth/authorize/?client_key=awpb26awety2fr61&scope=user.info.basic&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
                       try {
                         final uri = Uri.parse(authUrl);
                         if (await canLaunchUrl(uri)) {
