@@ -19,19 +19,65 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>UstaGo</title>
+  <title>ustago — UstaGo Marketplace &amp; Services</title>
   <link rel="manifest" href="manifest.json">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <style>
     body {
       margin: 0;
       padding: 0;
-      background-color: #1769D2;
+      background-color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #ustago-splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #ffffff;
+      background: linear-gradient(160deg, #1769D2 0%, #0F172A 100%);
+      padding: 24px;
+      z-index: 1;
+    }
+    #ustago-splash img {
+      width: 84px;
+      height: 84px;
+      border-radius: 20px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      margin-bottom: 16px;
+    }
+    #ustago-splash h1 {
+      margin: 0 0 8px 0;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    #ustago-splash p {
+      margin: 0 0 20px 0;
+      max-width: 420px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: rgba(255,255,255,0.85);
     }
   </style>
 </head>
 <body>
+  <div id="ustago-splash">
+    <img src="icons/Icon-192.png" alt="ustago logo" />
+    <h1>ustago</h1>
+    <p>Marketplace for verified artisans, repair professionals, contractors, and building material stores.</p>
+    <div style="font-size:13px;">
+      <a href="privacy.html" style="color:#93c5fd;margin:0 10px;text-decoration:none;font-weight:600;">Privacy Policy</a>
+      <a href="terms.html" style="color:#93c5fd;margin:0 10px;text-decoration:none;font-weight:600;">Terms of Service</a>
+    </div>
+  </div>
   <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('ustago-splash');
+      if (splash) splash.style.display = 'none';
+    });
     (function () {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (registrations) {
@@ -49,7 +95,7 @@
       }
     })();
   </script>
-  <script src="flutter_bootstrap.js?v=1796025101" async></script>
+  <script src="flutter_bootstrap.js?v=1797501817" async></script>
   <footer id="ustago-legal-links" style="position:fixed;bottom:4px;left:0;right:0;text-align:center;font-family:sans-serif;font-size:11px;z-index:0;color:rgba(255,255,255,0.85);">
     <a href="privacy.html" style="color:rgba(255,255,255,0.9);margin:0 8px;">Privacy Policy</a> |
     <a href="terms.html" style="color:rgba(255,255,255,0.9);margin:0 8px;">Terms of Service</a>
