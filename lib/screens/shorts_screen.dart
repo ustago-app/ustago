@@ -263,25 +263,8 @@ class _ShortsScreenState extends State<ShortsScreen> {
     if (mounted) setState(() {});
   }
 
-  // Nümayiş üçün nümunə usta videoları
-  final List<Map<String, dynamic>> _sampleShorts = [
-    {
-      'title': 'Kafel-metlax işinin incəlikləri 🔥',
-      'artisanName': 'Rəşad Usta',
-      'trade': 'Santexnik / Kafel ustası',
-      'phone': '+994 50 123 45 67',
-      'likes': '1.2K',
-      'videoUrl': 'https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-carpenter-measuring-a-piece-of-wood-41006-large.mp4',
-    },
-    {
-      'title': 'Elektrik şitinin düzgün yığılması ⚡',
-      'artisanName': 'Tural Usta',
-      'trade': 'Elektrik ustası',
-      'phone': '+994 55 987 65 43',
-      'likes': '950',
-      'videoUrl': 'https://assets.mixkit.co/videos/preview/mixkit-worker-welding-a-metal-part-in-a-workshop-41009-large.mp4',
-    },
-  ];
+  // Nümayiş üçün xarici 403 verən nümunə videolar çıxarıldı
+  final List<Map<String, dynamic>> _sampleShorts = const [];
 
   @override
   void dispose() {
@@ -1222,6 +1205,51 @@ class _ShortsScreenState extends State<ShortsScreen> {
               // İlkin açılışda cari videonu dərhal aktivləşdiririk (TikTok axıcılığı)
               if (items.isNotEmpty) {
                 _latestItems = items; // Qalereya sonrası reaktivasiya üçün saxlayırıq
+              }
+              if (items.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.08),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.play_circle_outline_rounded, color: Colors.white70, size: 54),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Hələ ki Shorts video paylaşılmayıb',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Ustaların paylaşdığı yeni iş və təmir videoları burada görünəcək.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white60, fontSize: 13),
+                        ),
+                        const SizedBox(height: 20),
+                        if (widget.onNavigateTab != null)
+                          ElevatedButton.icon(
+                            onPressed: () => widget.onNavigateTab!(0),
+                            icon: const Icon(Icons.home_rounded),
+                            label: const Text('Ana səhifəyə qayıt'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF1769D2),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
               }
               if (items.isNotEmpty && _controllers.isEmpty && _initializing.isEmpty) {
                 WidgetsBinding.instance.addPostFrameCallback((_) {

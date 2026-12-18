@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
@@ -48,8 +49,8 @@ class UstaGoApp extends StatelessWidget {
           color: const Color(0xFF0F172A), // Zərif tünd fon (kompüter kənarları üçün)
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 480, // Standart mobil telefon eni
+              constraints: BoxConstraints(
+                maxWidth: kIsWeb ? 960 : 480, // Vebdə geniş veb-tətbiq görünüşü
               ),
               child: Container(
                 decoration: BoxDecoration(

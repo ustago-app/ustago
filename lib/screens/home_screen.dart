@@ -1036,6 +1036,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   final matchingUstas = docs.where((d) {
                     final data = d.data();
+                    final rawName = '${data['fullName'] ?? ''} ${data['name'] ?? ''}'.toLowerCase();
+                    if (rawName.contains('(test')) return false;
                     final city = CategoryCityService.normalizeAz((data['city'] ?? '').toString());
                     final district = CategoryCityService.normalizeAz((data['district'] ?? '').toString());
                     final address = CategoryCityService.normalizeAz((data['address'] ?? '').toString());
@@ -1647,6 +1649,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 m['id'] = d.id;
                 m['uid'] = d.id;
                 return m;
+              }).where((m) {
+                final rawName = '${m['fullName'] ?? ''} ${m['name'] ?? ''}'.toLowerCase();
+                return !rawName.contains('(test');
               }).toList();
 
               // Seçilmiş şəhərə uyğun olan ustalar, sonra təsdiqlənmiş və yüksək reytinqlilər ön sıralarda çıxır
@@ -2583,6 +2588,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   m['uid'] = d.id;
                   return m;
                 }).where((u) {
+                  final rawName = '${u['fullName'] ?? ''} ${u['name'] ?? ''}'.toLowerCase();
+                  if (rawName.contains('(test')) return false;
                   if (normQ.isNotEmpty) {
                     final c = CategoryCityService.normalizeAz((u['city'] ?? '').toString());
                     final n = CategoryCityService.normalizeAz((u['fullName'] ?? '').toString());
