@@ -108425,7 +108425,7 @@ $0(){var s=0,r=A.t(t.H),q=1,p,o=this,n,m,l,k,j,i,h,g,f,e
 var $async$$0=A.o(function(a,b){if(a===1){p=b
 s=q}while(true)switch(s){case 0:g=B.c.T(o.b.a.a)
 o.c.$1(new A.aJt(o.a))
-n="https://www.tiktok.com/v2/auth/authorize/?client_key=awpb26awety2fr61&scope=user.info.basic&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth"
+n="https://www.tiktok.com/v2/auth/authorize/?client_key=sbaw8e3o1bgxt1g1lv&scope=user.info.basic&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth"
 q=3
 m=A.dc(n,0,null)
 s=8
