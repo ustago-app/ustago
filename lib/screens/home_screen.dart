@@ -6799,9 +6799,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         statusMsg = 'TikTok OAuth səhifəsinə yönləndirilir...';
                       });
 
-                      // Rəsmi TikTok OAuth linkini açırıq
+                      // Rəsmi TikTok OAuth linkini açırıq (Sandbox demo test üçün)
                       final authUrl =
-                          'https://www.tiktok.com/v2/auth/authorize/?client_key=awpb26awety2fr61&scope=user.info.basic&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
+                          'https://www.tiktok.com/v2/auth/authorize/?client_key=sbaw8e3o1bgxt1g1lv&scope=user.info.basic&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
                       try {
                         final uri = Uri.parse(authUrl);
                         if (await canLaunchUrl(uri)) {
