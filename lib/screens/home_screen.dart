@@ -127,6 +127,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }, onError: (_) {});
     _loadUserRole();
     _initCategoryAndCityStreams();
+    if (kIsWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _handleTikTokOAuthCallback());
+    }
     _shortsTab = ShortsScreen(
       onNavigateTab: (idx) {
         if (mounted) setState(() => _currentIndex = idx);
@@ -140,6 +143,35 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
     );
+  }
+
+  Future<void> _handleTikTokOAuthCallback() async {
+    final params = Uri.base.queryParameters;
+    final code = params['code'];
+    final state = params['state'];
+    if (state != 'ustago_oauth' || code == null || code.isEmpty) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      try {
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'tiktokConnected': true,
+          'tiktokAuthCodeReceived': true,
+          'tiktokConnectedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 4),
+          content: Text('TikTok Login Kit (user.info.basic) uğurla təsdiqləndi! 🎉'),
+          backgroundColor: Colors.green,
+        ),
+      );
   }
 
   void _initCategoryAndCityStreams() {
@@ -6761,11 +6793,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? null
                   : () async {
                       final handle = handleCtrl.text.trim();
-                      if (handle.isEmpty) return;
 
                       setDlgState(() {
                         isSyncing = true;
-                        statusMsg = 'TikTok OAuth təsdiqi yoxlanılır...';
+                        statusMsg = 'TikTok OAuth səhifəsinə yönləndirilir...';
                       });
 
                       // Rəsmi TikTok OAuth linkini açırıq
@@ -6774,12 +6805,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       try {
                         final uri = Uri.parse(authUrl);
                         if (await canLaunchUrl(uri)) {
-                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          await launchUrl(
+                            uri,
+                            mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+                            webOnlyWindowName: '_self',
+                          );
                         }
                       } catch (_) {}
 
                       // İstifadəçinin məlumatını Firestore-da saxlayırıq
-                      if (user != null) {
+                      if (user != null && handle.isNotEmpty) {
                         try {
                           await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
                             'tiktokConnected': true,
