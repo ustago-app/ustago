@@ -303,7 +303,9 @@ class _ShortsScreenState extends State<ShortsScreen> {
     final toDispose = _controllers.values.toList();
     _controllers.clear();
     _initializing.clear();
+    if (mounted) setState(() {});
     if (toDispose.isEmpty) return;
+    await Future.delayed(const Duration(milliseconds: 80));
     _pendingRelease = Future.wait(
       toDispose.map((c) async {
         try {
@@ -1555,10 +1557,12 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
 
   void _videoListener() {
     if (!mounted) return;
-    final isPlaying = widget.controller?.value.isPlaying ?? false;
-    if (isPlaying != _isPlaying) {
-      setState(() => _isPlaying = isPlaying);
-    }
+    try {
+      final isPlaying = widget.controller?.value.isPlaying ?? false;
+      if (isPlaying != _isPlaying) {
+        setState(() => _isPlaying = isPlaying);
+      }
+    } catch (_) {}
   }
 
   @override
@@ -2577,7 +2581,12 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    final bool isReady = c != null && c.value.isInitialized;
+    bool isReady = false;
+    if (c != null) {
+      try {
+        isReady = c.value.isInitialized && !c.value.hasError;
+      } catch (_) {}
+    }
     final bool isTikTok = widget.data['isTikTok'] == true ||
         (widget.data['videoUrl']?.toString().contains('tiktok.com') ?? false) ||
         (widget.data['tiktokUrl'] != null && widget.data['tiktokUrl'].toString().isNotEmpty);
