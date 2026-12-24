@@ -27,11 +27,13 @@ class ShortsScreen extends StatefulWidget {
 }
 
 class _ShortsScreenState extends State<ShortsScreen> {
+  static Future<void>? _pendingRelease;
   late final PageController _pageController;
   int _currentIndex = 0;
   final Map<int, VideoPlayerController> _controllers = {};
   final Map<int, Future<void>> _initializing = {};
   bool _muted = false;
+  bool _isClosing = false;
   List<Map<String, dynamic>> _latestItems = []; // Qalereya sonrası reaktivasiya üçün
   late Stream<QuerySnapshot<Map<String, dynamic>>> _shortsStream;
 
@@ -69,7 +71,14 @@ class _ShortsScreenState extends State<ShortsScreen> {
   }
 
   Future<void> _prepareVideo(int index, List<Map<String, dynamic>> items) async {
-    if (index < 0 || index >= items.length) return;
+    if (_isClosing || !mounted || index < 0 || index >= items.length) return;
+
+    if (_pendingRelease != null) {
+      try {
+        await _pendingRelease;
+      } catch (_) {}
+      if (_isClosing || !mounted) return;
+    }
 
     if (_controllers.containsKey(index)) {
       final existing = _initializing[index];
@@ -97,7 +106,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
       }
     }
 
-    if (url.isEmpty) return;
+    if (url.isEmpty || _isClosing || !mounted) return;
 
     final bool useNativePlayer = url.contains('.mp4') || url.contains('tiktokcdn') || !url.contains('tiktok.com');
     if (isTikTok && !useNativePlayer) return;
@@ -268,15 +277,21 @@ class _ShortsScreenState extends State<ShortsScreen> {
 
   @override
   void dispose() {
+    _isClosing = true;
     _pageController.dispose();
-    for (final controller in _controllers.values) {
-      try {
-        controller.pause();
-        controller.dispose();
-      } catch (_) {}
-    }
+    final toDispose = _controllers.values.toList();
     _controllers.clear();
     _initializing.clear();
+    if (toDispose.isNotEmpty) {
+      _pendingRelease = Future.wait(
+        toDispose.map((controller) async {
+          try {
+            await controller.pause();
+            await controller.dispose();
+          } catch (_) {}
+        }),
+      );
+    }
     super.dispose();
   }
 
@@ -288,11 +303,27 @@ class _ShortsScreenState extends State<ShortsScreen> {
     final toDispose = _controllers.values.toList();
     _controllers.clear();
     _initializing.clear();
-    for (final c in toDispose) {
-      try {
-        await c.pause();
-        await c.dispose();
-      } catch (_) {}
+    if (toDispose.isEmpty) return;
+    _pendingRelease = Future.wait(
+      toDispose.map((c) async {
+        try {
+          await c.pause();
+          await c.dispose();
+        } catch (_) {}
+      }),
+    );
+    try {
+      await _pendingRelease;
+    } catch (_) {}
+  }
+
+  Future<void> _closeSafely() async {
+    if (_isClosing) return;
+    _isClosing = true;
+    await _disposeAllControllers();
+    await Future.delayed(const Duration(milliseconds: 120));
+    if (mounted && Navigator.canPop(context)) {
+      Navigator.pop(context);
     }
   }
 
@@ -1149,7 +1180,14 @@ class _ShortsScreenState extends State<ShortsScreen> {
   Widget build(BuildContext context) {
     final bool hasNavShortcut = Navigator.canPop(context);
     final double bottomNavHeight = hasNavShortcut ? 56.0 : 0.0;
-    return Scaffold(
+    return PopScope(
+      canPop: !hasNavShortcut,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _closeSafely();
+        }
+      },
+      child: Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         children: [
@@ -1296,7 +1334,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: InkWell(
-                            onTap: () => Navigator.pop(context),
+                            onTap: _closeSafely,
                             borderRadius: BorderRadius.circular(20),
                             child: Container(
                               padding: const EdgeInsets.all(8),
@@ -1375,6 +1413,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
             ),
         ],
       ),
+    ),
     );
   }
 
