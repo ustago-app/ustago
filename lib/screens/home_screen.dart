@@ -154,7 +154,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final state = params['state'];
     if (state != 'ustago_oauth' || code == null || code.isEmpty) return;
 
-    final user = FirebaseAuth.instance.currentUser;
+    User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      try {
+        user = await FirebaseAuth.instance
+            .authStateChanges()
+            .firstWhere((u) => u != null)
+            .timeout(const Duration(seconds: 5));
+      } catch (_) {}
+    }
     Map<String, dynamic>? workerData;
 
     // 1. Exchange single-use OAuth code via Cloudflare Worker
@@ -177,6 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {}
 
     int syncedCount = 0;
+    String? syncError;
     final ttUser = workerData?['user'] as Map<String, dynamic>?;
     final ttVideos = (workerData?['videos'] as List<dynamic>?) ?? const [];
 
@@ -223,7 +232,9 @@ class _HomeScreenState extends State<HomeScreen> {
             final embedUrl = (vid['embed_link'] ?? '').toString();
             final shareUrl = (vid['share_url'] ?? '').toString();
             final videoUrl = embedUrl.isNotEmpty ? embedUrl : shareUrl;
-            if (videoId.isEmpty || videoUrl.length <= 5 || existingIds.contains(videoId)) {
+            if (videoId.isEmpty || videoUrl.length <= 5) continue;
+            if (existingIds.contains(videoId)) {
+              syncedCount++;
               continue;
             }
             await FirebaseFirestore.instance.collection('shorts').add({
@@ -246,13 +257,20 @@ class _HomeScreenState extends State<HomeScreen> {
             syncedCount++;
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        syncError = e.toString();
+        debugPrint('TikTok sync Firestore xətası: $e');
+      }
+    } else {
+      syncError = 'Firebase user null';
     }
 
     if (!mounted) return;
     final displayName = (ttUser?['display_name'] ?? '').toString();
     final msg = ttUser != null
-        ? 'TikTok ($displayName) bağlandı və $syncedCount video əlavə edildi! 🎉'
+        ? (syncError == null
+            ? 'TikTok ($displayName) bağlandı və $syncedCount video əlavə edildi! 🎉'
+            : 'TikTok ($displayName) oxundu (${ttVideos.length} video), yaddaş xətası: $syncError')
         : 'TikTok Login Kit uğurla təsdiqləndi! 🎉';
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
