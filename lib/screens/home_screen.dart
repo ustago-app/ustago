@@ -193,19 +193,10 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         final userUpdate = <String, dynamic>{
           'tiktokConnected': true,
-          'tiktokAuthCodeReceived': true,
-          'tiktokConnectedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
         };
-        if (ttUser != null) {
-          if ((ttUser['open_id'] ?? '').toString().isNotEmpty) {
-            userUpdate['tiktokOpenId'] = ttUser['open_id'].toString();
-          }
-          if ((ttUser['display_name'] ?? '').toString().isNotEmpty) {
-            userUpdate['tiktokDisplayName'] = ttUser['display_name'].toString();
-          }
-          if ((ttUser['avatar_url'] ?? '').toString().isNotEmpty) {
-            userUpdate['tiktokAvatarUrl'] = ttUser['avatar_url'].toString();
-          }
+        if (ttUser != null && (ttUser['display_name'] ?? '').toString().isNotEmpty) {
+          userUpdate['tiktokHandle'] = ttUser['display_name'].toString();
         }
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set(
           userUpdate,
