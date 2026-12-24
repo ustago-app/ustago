@@ -6946,8 +6946,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       if (ctx.mounted) {
                         Navigator.pop(ctx);
-                          ),
-                        );
                       }
                     },
               child: isSyncing
