@@ -9778,7 +9778,7 @@ class _ShortsVideoThumbnailState extends State<_ShortsVideoThumbnail> {
   Future<void> _initThumbnail() async {
     String url = widget.videoUrl.trim();
     if (url.isEmpty || _ShortsVideoThumbnail._isSuspended) return;
-    if (url.contains('tiktok.com') && !url.contains('.mp4')) return;
+    if (url.contains('tiktok') || url.contains('tikwm')) return;
 
     // Əgər tmpfiles köhnə formatdırsa, birbaşa MP4 stream linkini həll et:
     if (url.contains('tmpfiles.org')) {

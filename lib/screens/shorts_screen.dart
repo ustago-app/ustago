@@ -26,8 +26,68 @@ class ShortsScreen extends StatefulWidget {
   State<ShortsScreen> createState() => _ShortsScreenState();
 }
 
+class _ShortsPlayerSerial {
+  static Future<void> _queue = Future.value();
+  static VideoPlayerController? _active;
+
+  static Future<T> _serial<T>(Future<T> Function() job) {
+    final result = _queue.then((_) => job());
+    _queue = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  static Future<VideoPlayerController?> open(
+    Uri url,
+    bool Function() wanted, {
+    bool muted = false,
+  }) {
+    return _serial(() async {
+      await _drop();
+      if (!wanted()) return null;
+      final c = VideoPlayerController.networkUrl(
+        url,
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
+      try {
+        await c.initialize().timeout(const Duration(seconds: 15));
+        await c.setLooping(true);
+        await c.setVolume(muted ? 0 : 1.0);
+      } catch (_) {
+        try {
+          await c.dispose();
+        } catch (_) {}
+        rethrow;
+      }
+      if (!wanted()) {
+        try {
+          await c.dispose();
+        } catch (_) {}
+        return null;
+      }
+      return _active = c;
+    });
+  }
+
+  static Future<void> closeAll() => _serial(() async {
+        await _drop();
+      });
+
+  static Future<void> _drop() async {
+    final c = _active;
+    _active = null;
+    if (c != null) {
+      try {
+        await c.pause();
+      } catch (_) {}
+      try {
+        await c.dispose();
+      } catch (_) {}
+    }
+  }
+}
+
 class _ShortsScreenState extends State<ShortsScreen> {
-  static Future<void>? _pendingRelease;
+  static final Map<String, String> _resolvedStreams = {};
   late final PageController _pageController;
   int _currentIndex = 0;
   final Map<int, VideoPlayerController> _controllers = {};
@@ -71,14 +131,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
   }
 
   Future<void> _prepareVideo(int index, List<Map<String, dynamic>> items) async {
-    if (_isClosing || !mounted || index < 0 || index >= items.length) return;
-
-    if (_pendingRelease != null) {
-      try {
-        await _pendingRelease;
-      } catch (_) {}
-      if (_isClosing || !mounted) return;
-    }
+    if (_isClosing || !mounted || index < 0 || index >= items.length || _currentIndex != index) return;
 
     if (_controllers.containsKey(index)) {
       final existing = _initializing[index];
@@ -93,120 +146,81 @@ class _ShortsScreenState extends State<ShortsScreen> {
         rawUrl.contains('tiktok.com') ||
         tiktokUrl.isNotEmpty;
 
-    String url = rawUrl;
-    if (isTikTok && (url.contains('tiktok.com/') || url.contains('tikwm.com/video/media/play') || url.isEmpty)) {
+    final cacheKey = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? videoId : rawUrl);
+    String url = _resolvedStreams[cacheKey] ?? rawUrl;
+
+    if (isTikTok && _resolvedStreams[cacheKey] == null && (url.contains('tiktok.com/') || url.contains('tikwm.com/video/media/play') || url.isEmpty)) {
       final targetLink = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? 'https://www.tiktok.com/@u/video/$videoId' : '');
       if (targetLink.isNotEmpty) {
         try {
           final info = await TikTokService.fetchTikTokInfo(targetLink);
           if (info?.directVideoUrl != null && info!.directVideoUrl!.isNotEmpty) {
             url = info.directVideoUrl!;
+            _resolvedStreams[cacheKey] = url;
           }
         } catch (_) {}
       }
     }
 
-    if (url.isEmpty || _isClosing || !mounted) return;
+    if (url.isEmpty || _isClosing || !mounted || _currentIndex != index) return;
 
     final bool useNativePlayer = url.contains('.mp4') || url.contains('tiktokcdn') || !url.contains('tiktok.com');
     if (isTikTok && !useNativePlayer) return;
 
-    final controller = VideoPlayerController.networkUrl(
-      Uri.parse(url),
-      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-    );
-    _controllers[index] = controller;
-
     final future = () async {
-      await controller.initialize();
-      await controller.setLooping(true);
-      await controller.setVolume(_muted ? 0 : 1.0);
+      bool wanted() => mounted && !_isClosing && _currentIndex == index;
+      try {
+        final controller = await _ShortsPlayerSerial.open(
+          Uri.parse(url),
+          wanted,
+          muted: _muted,
+        );
+        if (controller != null && wanted()) {
+          _controllers.clear();
+          _controllers[index] = controller;
+          if (mounted) setState(() {});
+        }
+      } catch (error) {
+        debugPrint('Video open xətası (index $index): $error');
+        if (isTikTok && wanted()) {
+          _resolvedStreams.remove(cacheKey);
+          final targetLink = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? 'https://www.tiktok.com/@u/video/$videoId' : '');
+          if (targetLink.isNotEmpty) {
+            try {
+              final info = await TikTokService.fetchTikTokInfo(targetLink);
+              final freshUrl = info?.directVideoUrl;
+              if (freshUrl != null && freshUrl.isNotEmpty && freshUrl != url && wanted()) {
+                _resolvedStreams[cacheKey] = freshUrl;
+                final retryController = await _ShortsPlayerSerial.open(
+                  Uri.parse(freshUrl),
+                  wanted,
+                  muted: _muted,
+                );
+                if (retryController != null && wanted()) {
+                  _controllers.clear();
+                  _controllers[index] = retryController;
+                  if (mounted) setState(() {});
+                }
+              }
+            } catch (_) {}
+          }
+        }
+      } finally {
+        _initializing.remove(index);
+      }
     }();
 
     _initializing[index] = future;
-
-    try {
-      await future;
-      // Yalnız cari video hazırdırsa UI-ı yenilə; arxada preload bitəndə cari videonu yenidən build etmə
-      if (mounted && index == _currentIndex) {
-        setState(() {});
-      }
-    } catch (error) {
-      debugPrint('Video preload xətası (index $index): $error');
-      _controllers.remove(index);
-      try {
-        await controller.dispose();
-      } catch (_) {}
-
-      // Əgər TikTok videosudursa və URL vaxtı bitib/xəta veribsə, avtomatik təzələyib yenidən aç
-      if (isTikTok) {
-        final targetLink = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? 'https://www.tiktok.com/@u/video/$videoId' : '');
-        if (targetLink.isNotEmpty) {
-          try {
-            final info = await TikTokService.fetchTikTokInfo(targetLink);
-            final freshUrl = info?.directVideoUrl;
-            if (freshUrl != null && freshUrl.isNotEmpty && freshUrl != url) {
-              items[index]['videoUrl'] = freshUrl;
-              final retryController = VideoPlayerController.networkUrl(
-                Uri.parse(freshUrl),
-                videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-              );
-              _controllers[index] = retryController;
-              await retryController.initialize();
-              await retryController.setLooping(true);
-              await retryController.setVolume(_muted ? 0 : 1.0);
-              if (mounted && index == _currentIndex) {
-                setState(() {});
-              }
-              final docId = items[index]['id']?.toString() ?? '';
-              if (docId.isNotEmpty) {
-                FirebaseFirestore.instance.collection('shorts').doc(docId).update({
-                  'videoUrl': freshUrl,
-                  'directVideoUrl': freshUrl,
-                }).catchError((_) {});
-              }
-            }
-          } catch (_) {}
-        }
-      }
-    } finally {
-      _initializing.remove(index);
-    }
+    await future;
   }
 
   Future<void> _activateVideo(int index, List<Map<String, dynamic>> items) async {
-    if (index < 0 || index >= items.length) return;
+    if (_isClosing || !mounted || index < 0 || index >= items.length) return;
 
     _currentIndex = index;
 
-    // 1. Digər bütün videoları sinxron olaraq dərhal dayandırırıq (await gecikməsi olmadan!)
-    for (final entry in _controllers.entries) {
-      if (entry.key != index && entry.value.value.isInitialized) {
-        try {
-          if (entry.value.value.isPlaying) {
-            entry.value.pause();
-          }
-        } catch (_) {}
-      }
-    }
-
-    // 2. Cari videodan 1 addımdan çox uzaqda olan köhnə controller-ları RAM-dan təmizləyirik
-    final oldIndexes = _controllers.keys
-        .where((i) => (i - index).abs() > 1)
-        .toList();
-    for (final oldIndex in oldIndexes) {
-      final oldController = _controllers.remove(oldIndex);
-      _initializing.remove(oldIndex);
-      if (oldController != null) {
-        try {
-          oldController.dispose();
-        } catch (_) {}
-      }
-    }
-
-    // 3. Əgər hədəf video artıq preload olunubsa, dərhal oynat (seekTo(0) zərbəsi olmadan!)
     final existingController = _controllers[index];
-    if (existingController != null && existingController.value.isInitialized) {
+    if (existingController != null && existingController.value.isInitialized && !existingController.value.hasError) {
       try {
         existingController.setVolume(_muted ? 0 : 1.0);
         final pos = existingController.value.position;
@@ -218,26 +232,19 @@ class _ShortsScreenState extends State<ShortsScreen> {
       } catch (_) {}
       if (mounted) setState(() {});
     } else {
+      _controllers.clear();
       if (mounted) setState(() {});
       await _prepareVideo(index, items);
-      if (!mounted || _currentIndex != index) return;
+      if (!mounted || _isClosing || _currentIndex != index) return;
 
       final controller = _controllers[index];
-      if (controller != null && controller.value.isInitialized) {
+      if (controller != null && controller.value.isInitialized && !controller.value.hasError) {
         try {
           await controller.setVolume(_muted ? 0 : 1.0);
           await controller.play();
         } catch (_) {}
         if (mounted) setState(() {});
       }
-    }
-
-    // 4. Növbəti və əvvəlki videonu arxada səssizcə hazırla (TikTok / Reels axıcılığı)
-    if (index + 1 < items.length) {
-      _prepareVideo(index + 1, items);
-    }
-    if (index - 1 >= 0) {
-      _prepareVideo(index - 1, items);
     }
   }
 
@@ -279,19 +286,9 @@ class _ShortsScreenState extends State<ShortsScreen> {
   void dispose() {
     _isClosing = true;
     _pageController.dispose();
-    final toDispose = _controllers.values.toList();
     _controllers.clear();
     _initializing.clear();
-    if (toDispose.isNotEmpty) {
-      _pendingRelease = Future.wait(
-        toDispose.map((controller) async {
-          try {
-            await controller.pause();
-            await controller.dispose();
-          } catch (_) {}
-        }),
-      );
-    }
+    _ShortsPlayerSerial.closeAll();
     super.dispose();
   }
 
@@ -300,30 +297,16 @@ class _ShortsScreenState extends State<ShortsScreen> {
   /// video decoder-lar + GPU teksturaları çoxlu RAM tutur,
   /// Android bu yükü görüb Flutter prosesini kill edir.
   Future<void> _disposeAllControllers() async {
-    final toDispose = _controllers.values.toList();
     _controllers.clear();
     _initializing.clear();
     if (mounted) setState(() {});
-    if (toDispose.isEmpty) return;
-    await Future.delayed(const Duration(milliseconds: 80));
-    _pendingRelease = Future.wait(
-      toDispose.map((c) async {
-        try {
-          await c.pause();
-          await c.dispose();
-        } catch (_) {}
-      }),
-    );
-    try {
-      await _pendingRelease;
-    } catch (_) {}
+    await _ShortsPlayerSerial.closeAll();
   }
 
   Future<void> _closeSafely() async {
     if (_isClosing) return;
     _isClosing = true;
     await _disposeAllControllers();
-    await Future.delayed(const Duration(milliseconds: 120));
     if (mounted && Navigator.canPop(context)) {
       Navigator.pop(context);
     }
