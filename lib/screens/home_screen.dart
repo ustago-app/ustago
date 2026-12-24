@@ -18,6 +18,7 @@ import '../services/auth_service.dart';
 import '../services/video_upload_service.dart';
 import '../services/category_city_service.dart';
 import '../services/shorts_social_service.dart';
+import '../services/web_oauth_helper.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
 import 'shorts_screen.dart';
@@ -152,7 +153,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final params = Uri.base.queryParameters;
     final code = params['code'];
     final state = params['state'];
-    if (state != 'ustago_oauth' || code == null || code.isEmpty) return;
+    if (code == null || code.isEmpty) return;
+
+    if (kIsWeb) {
+      final validState = WebOAuthHelper.verifyOAuthState(state);
+      WebOAuthHelper.clearOAuthParamsFromUrl();
+      if (!validState) return;
+    } else if (state == null || state.isEmpty) {
+      return;
+    }
 
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) {
@@ -163,13 +172,33 @@ class _HomeScreenState extends State<HomeScreen> {
             .timeout(const Duration(seconds: 5));
       } catch (_) {}
     }
+
+    if (user == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            duration: Duration(seconds: 4),
+            content: Text('TikTok bağlamaq üçün əvvəlcə UstaGo hesabına daxil olun.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      return;
+    }
+
     Map<String, dynamic>? workerData;
 
     // 1. Exchange single-use OAuth code via Cloudflare Worker
     try {
+      final idToken = await user.getIdToken();
+      final headers = <String, String>{'Content-Type': 'application/json'};
+      if (idToken != null && idToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $idToken';
+      }
       final resp = await http.post(
         Uri.parse(_tiktokWorkerUrl),
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: jsonEncode({
           'code': code,
           'redirect_uri': 'https://ustago-app.github.io/ustago/',
@@ -184,76 +213,87 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (_) {}
 
+    if (workerData == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            duration: Duration(seconds: 5),
+            content: Text('TikTok OAuth təsdiqlənmədi. Zəhmət olmasa yenidən cəhd edin.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      return;
+    }
+
     int syncedCount = 0;
     String? syncError;
-    final ttUser = workerData?['user'] as Map<String, dynamic>?;
-    final ttVideos = (workerData?['videos'] as List<dynamic>?) ?? const [];
+    final ttUser = workerData['user'] as Map<String, dynamic>?;
+    final ttVideos = (workerData['videos'] as List<dynamic>?) ?? const [];
 
-    if (user != null) {
-      try {
-        final userUpdate = <String, dynamic>{
-          'tiktokConnected': true,
-          'updatedAt': FieldValue.serverTimestamp(),
-        };
-        if (ttUser != null && (ttUser['display_name'] ?? '').toString().isNotEmpty) {
-          userUpdate['tiktokHandle'] = ttUser['display_name'].toString();
-        }
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set(
-          userUpdate,
-          SetOptions(merge: true),
-        );
-
-        // 2. Sync TikTok videos (metadata + embed URL only; video stays on TikTok)
-        if (ttVideos.isNotEmpty) {
-          final existingSnap = await FirebaseFirestore.instance
-              .collection('shorts')
-              .where('userId', isEqualTo: user.uid)
-              .limit(100)
-              .get();
-          final existingIds = existingSnap.docs
-              .map((d) => (d.data()['videoId'] ?? '').toString())
-              .where((id) => id.isNotEmpty)
-              .toSet();
-
-          final authorName = (ttUser?['display_name'] ?? user.displayName ?? 'UstaGo').toString();
-          for (final raw in ttVideos) {
-            if (raw is! Map) continue;
-            final vid = raw.cast<String, dynamic>();
-            final videoId = (vid['id'] ?? '').toString();
-            final embedUrl = (vid['embed_link'] ?? '').toString();
-            final shareUrl = (vid['share_url'] ?? '').toString();
-            final videoUrl = embedUrl.isNotEmpty ? embedUrl : shareUrl;
-            if (videoId.isEmpty || videoUrl.length <= 5) continue;
-            if (existingIds.contains(videoId)) {
-              syncedCount++;
-              continue;
-            }
-            await FirebaseFirestore.instance.collection('shorts').add({
-              'userId': user.uid,
-              'authorName': authorName,
-              'title': (vid['title'] ?? vid['video_description'] ?? 'TikTok Video').toString(),
-              'videoUrl': videoUrl,
-              'embedUrl': embedUrl,
-              'canonicalUrl': shareUrl,
-              'tiktokUrl': shareUrl,
-              'thumbnailUrl': (vid['cover_image_url'] ?? '').toString(),
-              'videoId': videoId,
-              'isTikTok': true,
-              'likes': 0,
-              'likedBy': <String>[],
-              'commentsCount': 0,
-              'views': 0,
-              'createdAt': FieldValue.serverTimestamp(),
-            });
-            syncedCount++;
-          }
-        }
-      } catch (e) {
-        syncError = e.toString();
-        debugPrint('TikTok sync Firestore xətası: $e');
+    try {
+      final userUpdate = <String, dynamic>{
+        'tiktokConnected': true,
+        'tiktokConnectedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      if (ttUser != null && (ttUser['display_name'] ?? '').toString().isNotEmpty) {
+        userUpdate['tiktokHandle'] = ttUser['display_name'].toString();
       }
-    } else {
-      syncError = 'Firebase user null';
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set(
+        userUpdate,
+        SetOptions(merge: true),
+      );
+
+      // 2. Sync TikTok videos (metadata + embed URL only; video stays on TikTok)
+      if (ttVideos.isNotEmpty) {
+        final existingSnap = await FirebaseFirestore.instance
+            .collection('shorts')
+            .where('userId', isEqualTo: user.uid)
+            .limit(100)
+            .get();
+        final existingIds = existingSnap.docs
+            .map((d) => (d.data()['videoId'] ?? '').toString())
+            .where((id) => id.isNotEmpty)
+            .toSet();
+
+        final authorName = (ttUser?['display_name'] ?? user.displayName ?? 'UstaGo').toString();
+        for (final raw in ttVideos) {
+          if (raw is! Map) continue;
+          final vid = raw.cast<String, dynamic>();
+          final videoId = (vid['id'] ?? '').toString();
+          final embedUrl = (vid['embed_link'] ?? '').toString();
+          final shareUrl = (vid['share_url'] ?? '').toString();
+          final videoUrl = embedUrl.isNotEmpty ? embedUrl : shareUrl;
+          if (videoId.isEmpty || videoUrl.length <= 5) continue;
+          if (existingIds.contains(videoId)) {
+            syncedCount++;
+            continue;
+          }
+          await FirebaseFirestore.instance.collection('shorts').add({
+            'userId': user.uid,
+            'authorName': authorName,
+            'title': (vid['title'] ?? vid['video_description'] ?? 'TikTok Video').toString(),
+            'videoUrl': videoUrl,
+            'embedUrl': embedUrl,
+            'canonicalUrl': shareUrl,
+            'tiktokUrl': shareUrl,
+            'thumbnailUrl': (vid['cover_image_url'] ?? '').toString(),
+            'videoId': videoId,
+            'isTikTok': true,
+            'likes': 0,
+            'likedBy': <String>[],
+            'commentsCount': 0,
+            'views': 0,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+          syncedCount++;
+        }
+      }
+    } catch (e) {
+      syncError = e.toString();
+      debugPrint('TikTok sync Firestore xətası: $e');
     }
 
     if (!mounted) return;
@@ -3634,20 +3674,7 @@ class _HomeScreenState extends State<HomeScreen> {
         errorBuilder: (_, __, ___) => fallbackVisual,
       );
     } else {
-      // İstifadəçi əllə şəkil qoymayıbsa, BİRBAŞA VİDEONUN ÖZÜNÜN İÇİNDƏN KADR ÇIXARILIR VƏ GÖSTƏRİLİR!
-      final videoUrl = (item['videoUrl'] ?? '').toString();
-      if (videoUrl.isNotEmpty) {
-        coverWidget = _ShortsVideoThumbnail(
-          key: ValueKey(item['id'] ?? videoUrl),
-          videoUrl: videoUrl,
-          shortDocId: (item['id'] ?? '').toString(),
-          collectionName: 'shorts',
-          ownerId: (item['userId'] ?? '').toString(),
-          fallback: fallbackVisual,
-        );
-      } else {
-        coverWidget = fallbackVisual;
-      }
+      coverWidget = fallbackVisual;
     }
 
     return InkWell(
@@ -6901,8 +6928,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       // Rəsmi TikTok OAuth linkini açırıq
                       const clientKey = _useTikTokSandbox ? 'sbaw8e3o1bgxt1g1lv' : 'awpb26awety2fr61';
+                      final oauthState = WebOAuthHelper.createOAuthState();
                       final authUrl =
-                          'https://www.tiktok.com/v2/auth/authorize/?client_key=$clientKey&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
+                          'https://www.tiktok.com/v2/auth/authorize/?client_key=$clientKey&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=$oauthState';
                       try {
                         final uri = Uri.parse(authUrl);
                         if (await canLaunchUrl(uri)) {
@@ -6914,25 +6942,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         }
                       } catch (_) {}
 
-                      // İstifadəçinin məlumatını Firestore-da saxlayırıq
-                      if (user != null && handle.isNotEmpty) {
-                        try {
-                          await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-                            'tiktokConnected': true,
-                            'tiktokHandle': _cleanTikTokHandle(handle),
-                            'tiktokConnectedAt': FieldValue.serverTimestamp(),
-                          }, SetOptions(merge: true));
-                        } catch (_) {}
-                      }
-
-                      await Future.delayed(const Duration(milliseconds: 1200));
+                      await Future.delayed(const Duration(milliseconds: 600));
 
                       if (ctx.mounted) {
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(parentCtx)..clearSnackBars()..showSnackBar(
-                          SnackBar(duration: const Duration(milliseconds: 1300), 
-                            content: Text('${_cleanTikTokHandle(handle)} TikTok hesabı UstaGo ilə uğurla əlaqələndirildi! 🎉'),
-                            backgroundColor: Colors.green,
                           ),
                         );
                       }

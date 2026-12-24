@@ -13,6 +13,7 @@ import '../services/video_upload_service.dart';
 import '../services/category_city_service.dart';
 import '../services/shorts_social_service.dart';
 import '../services/tiktok_service.dart';
+import '../services/web_oauth_helper.dart';
 import '../widgets/tiktok_embed_view.dart';
 
 class ShortsScreen extends StatefulWidget {
@@ -86,7 +87,7 @@ class _ShortsPlayerSerial {
   }
 }
 
-class _ShortsScreenState extends State<ShortsScreen> {
+class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver {
   static final Map<String, String> _resolvedStreams = {};
   late final PageController _pageController;
   int _currentIndex = 0;
@@ -100,9 +101,23 @@ class _ShortsScreenState extends State<ShortsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
     _shortsStream = _createShortsStream();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      for (final controller in _controllers.values) {
+        try {
+          if (controller.value.isPlaying) {
+            controller.pause();
+          }
+        } catch (_) {}
+      }
+    }
   }
 
   Stream<QuerySnapshot<Map<String, dynamic>>> _createShortsStream() {
@@ -284,6 +299,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _isClosing = true;
     _pageController.dispose();
     _controllers.clear();
@@ -931,39 +947,28 @@ class _ShortsScreenState extends State<ShortsScreen> {
 
                       setDlgState(() {
                         isSyncing = true;
-                        statusMsg = 'TikTok OAuth təsdiqi yoxlanılır...';
+                        statusMsg = 'TikTok OAuth səhifəsinə yönləndirilir...';
                       });
 
                       // Rəsmi TikTok OAuth linkini açırıq
-                      final authUrl = 'https://www.tiktok.com/v2/auth/authorize/?client_key=aw7707302381934888980&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
+                      final oauthState = WebOAuthHelper.createOAuthState();
+                      final authUrl =
+                          'https://www.tiktok.com/v2/auth/authorize/?client_key=awpb26awety2fr61&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=$oauthState';
                       try {
                         final uri = Uri.parse(authUrl);
                         if (await canLaunchUrl(uri)) {
-                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          await launchUrl(
+                            uri,
+                            mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+                            webOnlyWindowName: '_self',
+                          );
                         }
                       } catch (_) {}
 
-                      // İstifadəçinin məlumatını Firestore-da saxlayırıq
-                      if (user != null) {
-                        try {
-                          await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-                            'tiktokConnected': true,
-                            'tiktokHandle': handle,
-                            'tiktokConnectedAt': FieldValue.serverTimestamp(),
-                          }, SetOptions(merge: true));
-                        } catch (_) {}
-                      }
-
-                      await Future.delayed(const Duration(milliseconds: 1200));
+                      await Future.delayed(const Duration(milliseconds: 600));
 
                       if (ctx.mounted) {
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(parentCtx)..clearSnackBars()..showSnackBar(
-                          SnackBar(duration: const Duration(milliseconds: 1300), 
-                            content: Text('$handle TikTok hesabı UstaGo ilə uğurla əlaqələndirildi! 🎉'),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
                       }
                     },
               child: isSyncing
