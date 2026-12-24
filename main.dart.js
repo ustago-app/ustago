@@ -105418,7 +105418,7 @@ a6=A.d6("https://ustago-tiktok-oauth.mirze3838.workers.dev/",0,null)
 a8=t.N
 b0=A.N(["Content-Type","application/json"],a8,a8)
 s=14
-return A.f(A.bsB(a6,B.dO.a_Z(A.N(["code",c2,"redirect_uri","https://ustago-app.github.io/ustago/","sandbox",!0],a8,t.K),null),b0),$async$nG)
+return A.f(A.bsB(a6,B.dO.a_Z(A.N(["code",c2,"redirect_uri","https://ustago-app.github.io/ustago/","sandbox",!1],a8,t.K),null),b0),$async$nG)
 case 14:k=c7
 if(k.b===200){a6=k
 j=t.a.a(B.dO.DG(0,A.bbO(A.bax(a6.e)).fC(0,a6.w),null))
@@ -108649,7 +108649,7 @@ $0(){var s=0,r=A.t(t.H),q=1,p,o=this,n,m,l,k,j,i,h,g,f,e
 var $async$$0=A.o(function(a,b){if(a===1){p=b
 s=q}while(true)switch(s){case 0:g=B.c.T(o.b.a.a)
 o.c.$1(new A.aJC(o.a))
-n="https://www.tiktok.com/v2/auth/authorize/?client_key=sbaw8e3o1bgxt1g1lv&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth"
+n="https://www.tiktok.com/v2/auth/authorize/?client_key=awpb26awety2fr61&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth"
 q=3
 m=A.d6(n,0,null)
 s=8
