@@ -146,6 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   static const String _tiktokWorkerUrl = 'https://ustago-tiktok-oauth.mirze3838.workers.dev/';
+  static const bool _useTikTokSandbox = true;
 
   Future<void> _handleTikTokOAuthCallback() async {
     final params = Uri.base.queryParameters;
@@ -156,27 +157,24 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = FirebaseAuth.instance.currentUser;
     Map<String, dynamic>? workerData;
 
-    // 1. Exchange OAuth code via Cloudflare Worker (tries Production, falls back to Sandbox)
-    for (final useSandbox in [false, true]) {
-      try {
-        final resp = await http.post(
-          Uri.parse(_tiktokWorkerUrl),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'code': code,
-            'redirect_uri': 'https://ustago-app.github.io/ustago/',
-            'sandbox': useSandbox,
-          }),
-        );
-        if (resp.statusCode == 200) {
-          final parsed = jsonDecode(resp.body) as Map<String, dynamic>;
-          if (parsed['ok'] == true) {
-            workerData = parsed;
-            break;
-          }
+    // 1. Exchange single-use OAuth code via Cloudflare Worker
+    try {
+      final resp = await http.post(
+        Uri.parse(_tiktokWorkerUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'code': code,
+          'redirect_uri': 'https://ustago-app.github.io/ustago/',
+          'sandbox': _useTikTokSandbox,
+        }),
+      );
+      if (resp.statusCode == 200) {
+        final parsed = jsonDecode(resp.body) as Map<String, dynamic>;
+        if (parsed['ok'] == true) {
+          workerData = parsed;
         }
-      } catch (_) {}
-    }
+      }
+    } catch (_) {}
 
     int syncedCount = 0;
     final ttUser = workerData?['user'] as Map<String, dynamic>?;
@@ -6892,9 +6890,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         statusMsg = 'TikTok OAuth səhifəsinə yönləndirilir...';
                       });
 
-                      // Rəsmi TikTok OAuth linkini açırıq (Sandbox video.list demo üçün)
+                      // Rəsmi TikTok OAuth linkini açırıq
+                      const clientKey = _useTikTokSandbox ? 'sbaw8e3o1bgxt1g1lv' : 'awpb26awety2fr61';
                       final authUrl =
-                          'https://www.tiktok.com/v2/auth/authorize/?client_key=sbaw8e3o1bgxt1g1lv&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
+                          'https://www.tiktok.com/v2/auth/authorize/?client_key=$clientKey&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
                       try {
                         final uri = Uri.parse(authUrl);
                         if (await canLaunchUrl(uri)) {
