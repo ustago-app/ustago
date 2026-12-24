@@ -2631,7 +2631,7 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
             ),
 
           // Video buferlənərkən zərif balaca fırlanan çarx (yalnız video ifa olunmursa göstərilir)
-          if (isReady && c.value.isBuffering && !c.value.isPlaying)
+          if (c != null && isReady && c.value.isBuffering && !c.value.isPlaying)
             const Center(
               child: SizedBox(
                 width: 36,
@@ -2973,7 +2973,7 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
 
           // TikTok tipli Video Scrubber (İrəli/Geri çəkmə və Vaxt göstəricisi)
           // Aşağı menyunun düz üstündə, hashtaglardan ayrıca 36px zolaqda yerləşir
-          if (isReady)
+          if (c != null && isReady)
             Positioned(
               left: 0,
               right: 0,
