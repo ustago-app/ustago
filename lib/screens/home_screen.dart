@@ -145,6 +145,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  static const String _tiktokWorkerUrl = 'https://ustago-tiktok-oauth.mirze3838.workers.dev/';
+
   Future<void> _handleTikTokOAuthCallback() async {
     final params = Uri.base.queryParameters;
     final code = params['code'];
@@ -152,23 +154,114 @@ class _HomeScreenState extends State<HomeScreen> {
     if (state != 'ustago_oauth' || code == null || code.isEmpty) return;
 
     final user = FirebaseAuth.instance.currentUser;
+    Map<String, dynamic>? workerData;
+
+    // 1. Exchange OAuth code via Cloudflare Worker (tries Production, falls back to Sandbox)
+    for (final useSandbox in [false, true]) {
+      try {
+        final resp = await http.post(
+          Uri.parse(_tiktokWorkerUrl),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'code': code,
+            'redirect_uri': 'https://ustago-app.github.io/ustago/',
+            'sandbox': useSandbox,
+          }),
+        );
+        if (resp.statusCode == 200) {
+          final parsed = jsonDecode(resp.body) as Map<String, dynamic>;
+          if (parsed['ok'] == true) {
+            workerData = parsed;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    int syncedCount = 0;
+    final ttUser = workerData?['user'] as Map<String, dynamic>?;
+    final ttVideos = (workerData?['videos'] as List<dynamic>?) ?? const [];
+
     if (user != null) {
       try {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        final userUpdate = <String, dynamic>{
           'tiktokConnected': true,
           'tiktokAuthCodeReceived': true,
           'tiktokConnectedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+        };
+        if (ttUser != null) {
+          if ((ttUser['open_id'] ?? '').toString().isNotEmpty) {
+            userUpdate['tiktokOpenId'] = ttUser['open_id'].toString();
+          }
+          if ((ttUser['display_name'] ?? '').toString().isNotEmpty) {
+            userUpdate['tiktokDisplayName'] = ttUser['display_name'].toString();
+          }
+          if ((ttUser['avatar_url'] ?? '').toString().isNotEmpty) {
+            userUpdate['tiktokAvatarUrl'] = ttUser['avatar_url'].toString();
+          }
+        }
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set(
+          userUpdate,
+          SetOptions(merge: true),
+        );
+
+        // 2. Sync TikTok videos (metadata + embed URL only; video stays on TikTok)
+        if (ttVideos.isNotEmpty) {
+          final existingSnap = await FirebaseFirestore.instance
+              .collection('shorts')
+              .where('userId', isEqualTo: user.uid)
+              .limit(100)
+              .get();
+          final existingIds = existingSnap.docs
+              .map((d) => (d.data()['videoId'] ?? '').toString())
+              .where((id) => id.isNotEmpty)
+              .toSet();
+
+          final authorName = (ttUser?['display_name'] ?? user.displayName ?? 'UstaGo').toString();
+          for (final raw in ttVideos) {
+            if (raw is! Map) continue;
+            final vid = raw.cast<String, dynamic>();
+            final videoId = (vid['id'] ?? '').toString();
+            final embedUrl = (vid['embed_link'] ?? '').toString();
+            final shareUrl = (vid['share_url'] ?? '').toString();
+            final videoUrl = embedUrl.isNotEmpty ? embedUrl : shareUrl;
+            if (videoId.isEmpty || videoUrl.length <= 5 || existingIds.contains(videoId)) {
+              continue;
+            }
+            await FirebaseFirestore.instance.collection('shorts').add({
+              'userId': user.uid,
+              'authorName': authorName,
+              'title': (vid['title'] ?? vid['video_description'] ?? 'TikTok Video').toString(),
+              'videoUrl': videoUrl,
+              'embedUrl': embedUrl,
+              'canonicalUrl': shareUrl,
+              'tiktokUrl': shareUrl,
+              'thumbnailUrl': (vid['cover_image_url'] ?? '').toString(),
+              'videoId': videoId,
+              'isTikTok': true,
+              'likes': 0,
+              'likedBy': <String>[],
+              'commentsCount': 0,
+              'views': 0,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+            syncedCount++;
+          }
+        }
       } catch (_) {}
     }
 
     if (!mounted) return;
+    final displayName = (ttUser?['display_name'] ?? '').toString();
+    final msg = ttUser != null
+        ? 'TikTok ($displayName) bağlandı və $syncedCount video əlavə edildi! 🎉'
+        : 'TikTok Login Kit uğurla təsdiqləndi! 🎉';
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
-        const SnackBar(
-          duration: Duration(seconds: 4),
-          content: Text('TikTok Login Kit (user.info.basic) uğurla təsdiqləndi! 🎉'),
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text(msg),
           backgroundColor: Colors.green,
         ),
       );
@@ -6736,12 +6829,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Tələb olunan icazə: user.info.basic (TikTok Login Kit)',
+                      'Tələb olunan icazələr: user.info.basic, video.list',
                       style: TextStyle(color: Color(0xFF25F4EE), fontSize: 11),
                     ),
                     SizedBox(height: 6),
                     Text(
-                      'UstaGo profilinizi TikTok Login Kit ilə bağlayaraq TikTok profil məlumatınızı təsdiqləyə və işlərinizi müştərilərə nümayiş etdirə bilərsiniz.',
+                      'UstaGo profilinizi TikTok ilə bağlayaraq profil məlumatınızı təsdiqləyə və TikTok videolarınızı avtomatik nümayiş etdirə bilərsiniz.',
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
@@ -6799,9 +6892,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         statusMsg = 'TikTok OAuth səhifəsinə yönləndirilir...';
                       });
 
-                      // Rəsmi TikTok OAuth linkini açırıq
+                      // Rəsmi TikTok OAuth linkini açırıq (Sandbox video.list demo üçün)
                       final authUrl =
-                          'https://www.tiktok.com/v2/auth/authorize/?client_key=awpb26awety2fr61&scope=user.info.basic&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
+                          'https://www.tiktok.com/v2/auth/authorize/?client_key=sbaw8e3o1bgxt1g1lv&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=ustago_oauth';
                       try {
                         final uri = Uri.parse(authUrl);
                         if (await canLaunchUrl(uri)) {
