@@ -85,7 +85,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
         tiktokUrl.isNotEmpty;
 
     String url = rawUrl;
-    if (isTikTok && (url.contains('tiktok.com/player') || url.contains('tikwm.com/video/media/play') || url.isEmpty)) {
+    if (isTikTok && (url.contains('tiktok.com/') || url.contains('tikwm.com/video/media/play') || url.isEmpty)) {
       final targetLink = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? 'https://www.tiktok.com/@u/video/$videoId' : '');
       if (targetLink.isNotEmpty) {
         try {
@@ -99,7 +99,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
 
     if (url.isEmpty) return;
 
-    final bool useNativePlayer = url.contains('.mp4') || !url.contains('tiktok.com/player');
+    final bool useNativePlayer = url.contains('.mp4') || url.contains('tiktokcdn') || !url.contains('tiktok.com');
     if (isTikTok && !useNativePlayer) return;
 
     final controller = VideoPlayerController.networkUrl(
