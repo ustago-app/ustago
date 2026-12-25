@@ -51,6 +51,14 @@ async function getGooglePublicKeys() {
   return cachedCertificates;
 }
 
+function base64UrlEncode(uint8Array) {
+  let binary = "";
+  for (let i = 0; i < uint8Array.byteLength; i++) {
+    binary += String.fromCharCode(uint8Array[i]);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
 function base64UrlDecode(str) {
   let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
   while (b64.length % 4) b64 += "=";
@@ -64,6 +72,48 @@ function base64UrlToUint8Array(str) {
     bytes[i] = binary.charCodeAt(i);
   }
   return bytes;
+}
+
+async function deriveAesKey(secret, uid) {
+  const keyMaterial = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${secret}:${uid}`)
+  );
+  return crypto.subtle.importKey(
+    "raw",
+    keyMaterial,
+    { name: "AES-GCM" },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encryptSyncToken(payload, secret, uid) {
+  const key = await deriveAesKey(secret, uid);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encoded = new TextEncoder().encode(JSON.stringify(payload));
+  const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+  const cipherBytes = new Uint8Array(cipherBuf);
+  const combined = new Uint8Array(iv.length + cipherBytes.length);
+  combined.set(iv, 0);
+  combined.set(cipherBytes, iv.length);
+  return base64UrlEncode(combined);
+}
+
+async function decryptSyncToken(token, secret, uid) {
+  try {
+    const combined = base64UrlToUint8Array(token);
+    if (combined.length < 13) return null;
+    const iv = combined.slice(0, 12);
+    const cipherBytes = combined.slice(12);
+    const key = await deriveAesKey(secret, uid);
+    const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipherBytes);
+    const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
+    if (!parsed || parsed.uid !== uid || !parsed.refresh_token) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 function extractSpkiFromCert(certDer) {
@@ -158,6 +208,36 @@ async function verifyFirebaseToken(token, projectId) {
   }
 }
 
+async function fetchUserAndVideos(accessToken) {
+  const userRes = await fetch(
+    "https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name",
+    {
+      method: "GET",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }
+  );
+  const userData = await userRes.json();
+
+  const videoRes = await fetch(
+    "https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,cover_image_url,share_url,embed_link,embed_html,duration,create_time",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ max_count: 20 }),
+    }
+  );
+  const videoData = await videoRes.json();
+
+  return {
+    user: userData?.data?.user || null,
+    videos: videoData?.data?.videos || [],
+    videoError: videoData?.error?.code && videoData.error.code !== "ok" ? videoData.error : null,
+  };
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -193,22 +273,8 @@ export default {
       }
 
       const body = await request.json();
-      const code = (body.code || "").trim();
-      const rawRedirectUri = body.redirect_uri ? String(body.redirect_uri).trim() : ALLOWED_REDIRECT_URI;
-      if (rawRedirectUri !== ALLOWED_REDIRECT_URI) {
-        return new Response(JSON.stringify({ error: "Invalid redirect_uri" }), {
-          status: 400,
-          headers,
-        });
-      }
+      const action = (body.action || "exchange").trim();
       const useSandbox = body.sandbox === true;
-
-      if (!code) {
-        return new Response(JSON.stringify({ error: "Missing OAuth code" }), {
-          status: 400,
-          headers,
-        });
-      }
 
       const clientKey = useSandbox && env.SANDBOX_CLIENT_KEY
         ? env.SANDBOX_CLIENT_KEY
@@ -220,6 +286,78 @@ export default {
       if (!clientKey || !clientSecret) {
         return new Response(JSON.stringify({ error: "Worker secrets not configured" }), {
           status: 500,
+          headers,
+        });
+      }
+
+      if (action === "sync") {
+        const rawSyncToken = (body.sync_token || "").trim();
+        if (!rawSyncToken) {
+          return new Response(JSON.stringify({ error: "Missing sync_token" }), {
+            status: 400,
+            headers,
+          });
+        }
+        const tokenPayload = await decryptSyncToken(rawSyncToken, clientSecret, decoded.sub);
+        if (!tokenPayload) {
+          return new Response(JSON.stringify({ error: "Invalid sync_token" }), {
+            status: 401,
+            headers,
+          });
+        }
+
+        const refreshParams = new URLSearchParams({
+          client_key: clientKey,
+          client_secret: clientSecret,
+          grant_type: "refresh_token",
+          refresh_token: tokenPayload.refresh_token,
+        });
+        const refreshRes = await fetch("https://open.tiktokapis.com/v2/oauth/token/", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: refreshParams.toString(),
+        });
+        const refreshData = await refreshRes.json();
+        if (!refreshRes.ok || !refreshData.access_token) {
+          return new Response(
+            JSON.stringify({ error: "Token refresh failed", details: refreshData }),
+            { status: 400, headers }
+          );
+        }
+
+        const { user, videos, videoError } = await fetchUserAndVideos(refreshData.access_token);
+        const nextRefreshToken = refreshData.refresh_token || tokenPayload.refresh_token;
+        const nextSyncToken = await encryptSyncToken(
+          { uid: decoded.sub, refresh_token: nextRefreshToken },
+          clientSecret,
+          decoded.sub
+        );
+
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            scope: refreshData.scope || "",
+            user,
+            videos,
+            videoError,
+            sync_token: nextSyncToken,
+          }),
+          { status: 200, headers }
+        );
+      }
+
+      const code = (body.code || "").trim();
+      const rawRedirectUri = body.redirect_uri ? String(body.redirect_uri).trim() : ALLOWED_REDIRECT_URI;
+      if (rawRedirectUri !== ALLOWED_REDIRECT_URI) {
+        return new Response(JSON.stringify({ error: "Invalid redirect_uri" }), {
+          status: 400,
+          headers,
+        });
+      }
+
+      if (!code) {
+        return new Response(JSON.stringify({ error: "Missing OAuth code" }), {
+          status: 400,
           headers,
         });
       }
@@ -247,39 +385,23 @@ export default {
         );
       }
 
-      const accessToken = tokenData.access_token;
-
-      // 2. Fetch user.info.basic
-      const userRes = await fetch(
-        "https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name",
-        {
-          method: "GET",
-          headers: { Authorization: `Bearer ${accessToken}` },
-        }
-      );
-      const userData = await userRes.json();
-
-      // 3. Fetch video.list (up to 20 public videos; storage remains on TikTok)
-      const videoRes = await fetch(
-        "https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,cover_image_url,share_url,embed_link,embed_html,duration,create_time",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ max_count: 20 }),
-        }
-      );
-      const videoData = await videoRes.json();
+      const { user, videos, videoError } = await fetchUserAndVideos(tokenData.access_token);
+      const syncToken = tokenData.refresh_token
+        ? await encryptSyncToken(
+            { uid: decoded.sub, refresh_token: tokenData.refresh_token },
+            clientSecret,
+            decoded.sub
+          )
+        : null;
 
       return new Response(
         JSON.stringify({
           ok: true,
           scope: tokenData.scope || "",
-          user: userData?.data?.user || null,
-          videos: videoData?.data?.videos || [],
-          videoError: videoData?.error?.code && videoData.error.code !== "ok" ? videoData.error : null,
+          user,
+          videos,
+          videoError,
+          sync_token: syncToken,
         }),
         { status: 200, headers }
       );
