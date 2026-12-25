@@ -345,7 +345,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final code = uri.queryParameters['code'];
     final state = uri.queryParameters['state'];
     if (code == null || code.isEmpty || state == null || !state.startsWith('app_')) return;
-    if (!WebOAuthHelper.verifyOAuthState(state.substring(4))) return;
+
+    bool valid = false;
+    try {
+      valid = (await _deepLinkChannel.invokeMethod<bool>('verifyOAuthState', state)) == true;
+    } catch (_) {}
+    if (!valid) {
+      valid = WebOAuthHelper.verifyOAuthState(state.substring(4));
+    }
+    if (!valid) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            const SnackBar(
+              duration: Duration(seconds: 4),
+              content: Text('TikTok təsdiq sessiyası uyğun gəlmədi, yenidən cəhd edin.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+      }
+      return;
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            duration: Duration(seconds: 3),
+            content: Text('TikTok videoları gətirilir...'),
+            backgroundColor: Color(0xFF1769D2),
+          ),
+        );
+    }
     await _exchangeTikTokOAuthCode(code);
   }
 
@@ -7150,6 +7183,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       const clientKey = _useTikTokSandbox ? 'sbaw8e3o1bgxt1g1lv' : 'awpb26awety2fr61';
                       final rawOAuthState = WebOAuthHelper.createOAuthState();
                       final oauthState = kIsWeb ? rawOAuthState : 'app_$rawOAuthState';
+                      if (!kIsWeb) {
+                        try {
+                          await _deepLinkChannel.invokeMethod('saveOAuthState', oauthState);
+                        } catch (_) {}
+                      }
                       final authUrl =
                           'https://www.tiktok.com/v2/auth/authorize/?client_key=$clientKey&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=$oauthState';
                       try {

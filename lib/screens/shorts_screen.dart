@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
@@ -980,6 +981,11 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
                       // Rəsmi TikTok OAuth linkini açırıq
                       final rawOAuthState = WebOAuthHelper.createOAuthState();
                       final oauthState = kIsWeb ? rawOAuthState : 'app_$rawOAuthState';
+                      if (!kIsWeb) {
+                        try {
+                          await const MethodChannel('com.ustago.app/deeplink').invokeMethod('saveOAuthState', oauthState);
+                        } catch (_) {}
+                      }
                       final authUrl =
                           'https://www.tiktok.com/v2/auth/authorize/?client_key=awpb26awety2fr61&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=$oauthState';
                       try {

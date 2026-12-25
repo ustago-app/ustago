@@ -38,8 +38,12 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         val data = intent.dataString
         if (data != null && data.startsWith("ustago://")) {
-            pendingDeepLink = data
-            deepLinkChannel?.invokeMethod("onDeepLink", data)
+            if (deepLinkChannel != null) {
+                pendingDeepLink = null
+                deepLinkChannel?.invokeMethod("onDeepLink", data)
+            } else {
+                pendingDeepLink = data
+            }
         }
     }
 
@@ -52,6 +56,23 @@ class MainActivity : FlutterActivity() {
                     val link = pendingDeepLink
                     pendingDeepLink = null
                     result.success(link)
+                }
+                "saveOAuthState" -> {
+                    val state = call.arguments as? String
+                    if (!state.isNullOrEmpty()) {
+                        getSharedPreferences("ustago_oauth_prefs", Context.MODE_PRIVATE)
+                            .edit()
+                            .putString("oauth_state", state)
+                            .apply()
+                    }
+                    result.success(true)
+                }
+                "verifyOAuthState" -> {
+                    val provided = call.arguments as? String
+                    val sp = getSharedPreferences("ustago_oauth_prefs", Context.MODE_PRIVATE)
+                    val saved = sp.getString("oauth_state", null)
+                    sp.edit().remove("oauth_state").apply()
+                    result.success(!provided.isNullOrEmpty() && provided == saved)
                 }
                 else -> result.notImplemented()
             }
