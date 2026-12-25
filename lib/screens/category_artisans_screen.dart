@@ -138,7 +138,7 @@ class _CategoryArtisansScreenState extends State<CategoryArtisansScreen> {
     } else if (cleanPhone.length == 9 && !cleanPhone.startsWith('994')) {
       cleanPhone = '994$cleanPhone';
     }
-    final msg = Uri.encodeComponent('Salam $name, UstaGo-dan əlaqə saxlayıram.');
+    final msg = Uri.encodeComponent('Salam $name, VipGo-dan əlaqə saxlayıram.');
     final uri = Uri.parse('https://wa.me/$cleanPhone?text=$msg');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);

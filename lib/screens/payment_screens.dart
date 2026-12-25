@@ -254,12 +254,12 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Merchant Başlığı: UstaGo.az və Kart Loqoları
+                  // Merchant Başlığı: VipGo.az və Kart Loqoları
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        'UstaGo.az',
+                        'VipGo.az',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -645,7 +645,7 @@ class _VipPromotionScreenState extends State<VipPromotionScreen> {
           builder: (_) => PaymentCheckoutScreen(
             amount: _currentAmount,
             title: 'VIP Elan: ${widget.product['title'] ?? 'Məhsul'} ($_currentPlanLabel)',
-            description: 'VIP Elan Xidməti ($_currentPlanLabel) - UstaGo',
+            description: 'VIP Elan Xidməti ($_currentPlanLabel) - VipGo',
             onPaymentSuccess: _activateVip,
           ),
         ),
@@ -792,7 +792,7 @@ class _VipPromotionScreenState extends State<VipPromotionScreen> {
                       builder: (_) => PaymentCheckoutScreen(
                         amount: entered,
                         title: 'Balans Artırma (${entered.toStringAsFixed(2)} AZN)',
-                        description: 'UstaGo Hesab Balansının Artırılması',
+                        description: 'VipGo Hesab Balansının Artırılması',
                         onPaymentSuccess: () async {
                           final user = FirebaseAuth.instance.currentUser;
                           if (user != null) {
@@ -1091,7 +1091,7 @@ class _BumpPromotionScreenState extends State<BumpPromotionScreen> {
           builder: (_) => PaymentCheckoutScreen(
             amount: _currentAmount,
             title: 'Elanı İrəli Çək: ${widget.product['title'] ?? 'Məhsul'}',
-            description: 'İrəli çək xidməti ($_currentPlanLabel) - UstaGo',
+            description: 'İrəli çək xidməti ($_currentPlanLabel) - VipGo',
             onPaymentSuccess: _activateBump,
           ),
         ),
@@ -1237,7 +1237,7 @@ class _BumpPromotionScreenState extends State<BumpPromotionScreen> {
                       builder: (_) => PaymentCheckoutScreen(
                         amount: entered,
                         title: 'Balans Artırma (${entered.toStringAsFixed(2)} AZN)',
-                        description: 'UstaGo Hesab Balansının Artırılması',
+                        description: 'VipGo Hesab Balansının Artırılması',
                         onPaymentSuccess: () async {
                           final user = FirebaseAuth.instance.currentUser;
                           if (user != null) {

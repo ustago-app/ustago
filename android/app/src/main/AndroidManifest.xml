@@ -27,7 +27,7 @@
     </queries>
 
     <application
-        android:label="UstaGo"
+        android:label="VipGo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:largeHeap="true"

@@ -2003,7 +2003,7 @@ class _MarketScreenState extends State<MarketScreen> with SingleTickerProviderSt
                                   .join('\n');
                               _openWhatsApp(
                                 firstPhone,
-                                message: 'Salam, UstaGo üzərindən sifariş vermək istəyirəm:\n$lines\nCəm: ${total.toStringAsFixed(2)} AZN',
+                                message: 'Salam, VipGo üzərindən sifariş vermək istəyirəm:\n$lines\nCəm: ${total.toStringAsFixed(2)} AZN',
                               );
                             },
                           ),
@@ -2370,7 +2370,7 @@ class _MarketScreenState extends State<MarketScreen> with SingleTickerProviderSt
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: const [
                             Text(
-                              'Mağazanızı UstaGo-da Reklam Edin!',
+                              'Mağazanızı VipGo-da Reklam Edin!',
                               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14.5, height: 1.2),
                             ),
                             SizedBox(height: 4),

@@ -46,7 +46,7 @@ Future<void> openWhatsApp(String phone, {String? text}) async {
   String clean = phone.replaceAll(RegExp(r'[^0-9]'), '');
   if (clean.startsWith('0')) clean = '994${clean.substring(1)}';
   if (!clean.startsWith('994') && clean.length == 9) clean = '994$clean';
-  final message = Uri.encodeComponent(text ?? 'Salam, UstaGo-dakı elanınızla bağlı yazıram.');
+  final message = Uri.encodeComponent(text ?? 'Salam, VipGo-dakı elanınızla bağlı yazıram.');
   final uri = Uri.parse('https://wa.me/$clean?text=$message');
   if (await canLaunchUrl(uri)) {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -211,7 +211,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   void _shareProduct() {
-    final title = _prod['title']?.toString() ?? 'UstaGo Elanı';
+    final title = _prod['title']?.toString() ?? 'VipGo Elanı';
     final price = _prod['price']?.toString() ?? '';
     final city = _prod['city']?.toString() ?? 'Bakı';
     final shareText = '$title - $price ($city)\nUstaGo Alış-Satış platformasında baxın:\nhttps://ustago-app.github.io/ustago/';
@@ -240,7 +240,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             'address': _prod['address'] ?? _prod['city'] ?? 'Bakı',
             'city': _prod['city'] ?? 'Bakı',
             'category': _prod['category'] ?? 'Tikinti Malları',
-            'description': 'Bu satıcının və ya mağazanın UstaGo-dakı bütün aktiv elanları.',
+            'description': 'Bu satıcının və ya mağazanın VipGo-dakı bütün aktiv elanları.',
           },
         ),
       ),
@@ -722,7 +722,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ),
                 icon: const Icon(Icons.chat_bubble_rounded, size: 20),
                 label: const Text('Mesaj yaz', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                onPressed: () => openWhatsApp(whatsapp, text: 'Salam, UstaGo-dakı "$title" ($price) elanınızla bağlı yazıram.'),
+                onPressed: () => openWhatsApp(whatsapp, text: 'Salam, VipGo-dakı "$title" ($price) elanınızla bağlı yazıram.'),
               ),
             ),
           ],
@@ -1044,7 +1044,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
             icon: const Icon(Icons.share_outlined),
             tooltip: 'Paylaş',
             onPressed: () {
-              final text = '$title Mağazası UstaGo-da:\nhttps://ustago-app.github.io/ustago/';
+              final text = '$title Mağazası VipGo-da:\nhttps://ustago-app.github.io/ustago/';
               try {
                 Share.share(text, subject: title);
               } catch (_) {
@@ -1145,7 +1145,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
                                     ),
                                     icon: const Icon(Icons.chat_rounded, size: 15),
                                     label: const Text('WhatsApp', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                                    onPressed: () => openWhatsApp(whatsapp, text: 'Salam, UstaGo-dakı $title mağazanız barədə yazıram.'),
+                                    onPressed: () => openWhatsApp(whatsapp, text: 'Salam, VipGo-dakı $title mağazanız barədə yazıram.'),
                                   ),
                                 ),
                                 if (!_isStoreOwner && (store['id']?.toString().isNotEmpty == true))

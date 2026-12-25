@@ -1033,7 +1033,7 @@ class _RegisterScreenState extends State<RegisterScreen> with WidgetsBindingObse
           Text(
             isSeller
                 ? 'Satıcı profilinizlə mağaza yarada, tikinti materialları və alətlər üzrə elanlar yerləşdirə bilərsiniz.'
-                : 'Müştəri profilinizlə UstaGo-dakı bütün peşəkar ustaları və elanları axtarıb birbaşa əlaqə saxlaya bilərsiniz.',
+                : 'Müştəri profilinizlə VipGo-dakı bütün peşəkar ustaları və elanları axtarıb birbaşa əlaqə saxlaya bilərsiniz.',
             style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4),
           ),
           const SizedBox(height: 10),

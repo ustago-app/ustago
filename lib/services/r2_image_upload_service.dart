@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
-/// UstaGo — Şəkil Yükləmə Xidməti (Təhlükəsiz Firebase Storage + Base64 fallback)
+/// VipGo — Şəkil Yükləmə Xidməti (Təhlükəsiz Firebase Storage + Base64 fallback)
 class R2ImageUploadService {
   static const int maxImageSizeBytes = 10 * 1024 * 1024; // 10 MB
 

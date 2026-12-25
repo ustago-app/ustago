@@ -84,7 +84,7 @@ class _ArtisanDetailScreenState extends State<ArtisanDetailScreen> {
     } else if (clean.length == 9 && !clean.startsWith('994')) {
       clean = '994$clean';
     }
-    final msg = Uri.encodeComponent('Salam $name, UstaGo-dan əlaqə saxlayıram.');
+    final msg = Uri.encodeComponent('Salam $name, VipGo-dan əlaqə saxlayıram.');
     final Uri uri = Uri.parse('https://wa.me/$clean?text=$msg');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -1379,7 +1379,7 @@ class _ArtisanDetailScreenState extends State<ArtisanDetailScreen> {
           } else if (userRole == 'satici' || userRole == 'satıcı' || userRole == 'seller') {
             defaultBio = 'Tikinti materialları, təmir alətləri və avadanlıqların sərfəli satışı.';
           } else if (userRole == 'musteri' || userRole == 'müştəri' || userRole == 'customer') {
-            defaultBio = 'UstaGo istifadəçisi. Tikinti və təmir sifarişləri.';
+            defaultBio = 'VipGo istifadəçisi. Tikinti və təmir sifarişləri.';
           }
 
           final String bio = (data['bio'] != null && data['bio'].toString().trim().isNotEmpty)
@@ -1664,7 +1664,7 @@ class _ArtisanDetailScreenState extends State<ArtisanDetailScreen> {
                       ),
                     ),
 
-                    // 6 Dairəvi Hekayə / Önə Çıxarılanlar (UstaGo Highlights)
+                    // 6 Dairəvi Hekayə / Önə Çıxarılanlar (VipGo Highlights)
                     SizedBox(
                       height: 92,
                       child: ListView(

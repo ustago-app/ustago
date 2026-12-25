@@ -1,11 +1,11 @@
 {
-  "name": "UstaGo",
-  "short_name": "UstaGo",
+  "name": "VipGo",
+  "short_name": "VipGo",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#1769D2",
   "theme_color": "#1769D2",
-  "description": "UstaGo usta xidmətləri mobil tətbiqi",
+  "description": "VipGo usta xidmətləri mobil tətbiqi",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [

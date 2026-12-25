@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// UstaGo Shorts TikTok Tipli Sosial Funksiyalar Servisi
+/// VipGo Shorts TikTok Tipli Sosial Funksiyalar Servisi
 class ShortsSocialService {
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   static final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -200,7 +200,7 @@ class ShortsSocialService {
   }) async {
     final shareText = StringBuffer();
     if (artisanName.isNotEmpty) {
-      shareText.writeln('UstaGo Usta Shorts: $artisanName');
+      shareText.writeln('VipGo Usta Shorts: $artisanName');
     }
     if (title.isNotEmpty) {
       shareText.writeln(title);
@@ -212,7 +212,7 @@ class ShortsSocialService {
 
     await Share.share(
       shareText.toString(),
-      subject: 'UstaGo Shorts: $title',
+      subject: 'VipGo Shorts: $title',
     );
   }
 

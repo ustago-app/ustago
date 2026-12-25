@@ -498,7 +498,7 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
                                   style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                                 Text(
-                                  'Bütün TikTok videolarınızı UstaGo-ya birbaşa çəkin',
+                                  'Bütün TikTok videolarınızı VipGo-ya birbaşa çəkin',
                                   style: TextStyle(color: Colors.white70, fontSize: 11),
                                 ),
                               ],
@@ -758,7 +758,7 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
                           return;
                         }
                         try {
-                          String authorName = user.displayName ?? 'UstaGo Ustası';
+                          String authorName = user.displayName ?? 'VipGo Ustası';
                           final uid = user.uid;
                           final tradeVal = tradeController.text.trim().isEmpty ? 'Tikinti' : tradeController.text.trim();
                           String authorPhone = phone.isEmpty ? '+994 50 000 00 00' : phone;
@@ -903,7 +903,7 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
                     Text(
-                      'Tətbiq: UstaGo (Rəsmi TikTok Partner)',
+                      'Tətbiq: VipGo (Rəsmi TikTok Partner)',
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                     ),
                     SizedBox(height: 4),
@@ -913,7 +913,7 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
                     ),
                     SizedBox(height: 6),
                     Text(
-                      'UstaGo profilinizi bağlayaraq TikTok-dakı bütün sənət və təmir videolarınızı müştərilərə canlı nümayiş etdirə bilərsiniz.',
+                      'VipGo profilinizi bağlayaraq TikTok-dakı bütün sənət və təmir videolarınızı müştərilərə canlı nümayiş etdirə bilərsiniz.',
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
@@ -1176,7 +1176,7 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(parentCtx)..clearSnackBars()..showSnackBar(
                           SnackBar(duration: const Duration(milliseconds: 1300), 
-                            content: Text('$added TikTok videosu uğurla UstaGo-ya idxal edildi! 🎉'),
+                            content: Text('$added TikTok videosu uğurla VipGo-ya idxal edildi! 🎉'),
                             backgroundColor: Colors.green,
                           ),
                         );
@@ -1373,7 +1373,7 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
                             Icon(Icons.bolt, color: Colors.amber, size: 20),
                             SizedBox(width: 4),
                             Text(
-                              'UstaGo Shorts',
+                              'VipGo Shorts',
                               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
                             ),
                           ],
@@ -1962,7 +1962,7 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'UstaGo Shorts lentində və profilinizdə görünəcək adı daxil edin:',
+              'VipGo Shorts lentində və profilinizdə görünəcək adı daxil edin:',
               style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
             ),
             const SizedBox(height: 14),
@@ -2058,7 +2058,7 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Bu video UstaGo qaydalarını pozursa, səbəbini qeyd edin:', style: TextStyle(fontSize: 13)),
+            const Text('Bu video VipGo qaydalarını pozursa, səbəbini qeyd edin:', style: TextStyle(fontSize: 13)),
             const SizedBox(height: 12),
             TextField(
               controller: reasonCtrl,
@@ -2921,7 +2921,7 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
                     children: [
                       Flexible(
                         child: Text(
-                          '@${_authorName ?? widget.data['artisanName'] ?? 'UstaGo'}',
+                          '@${_authorName ?? widget.data['artisanName'] ?? 'VipGo'}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 15,

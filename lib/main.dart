@@ -17,7 +17,7 @@ Future<void> main() async {
   // Qəfil crashlərin qarşısını almaq üçün təhlükəsiz xəta idarəetməsi
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
-    debugPrint('UstaGo Flutter Error: ${details.exception}');
+    debugPrint('VipGo Flutter Error: ${details.exception}');
   };
 
   runApp(const UstaGoApp());
@@ -29,7 +29,7 @@ class UstaGoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'UstaGo',
+      title: 'VipGo',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(

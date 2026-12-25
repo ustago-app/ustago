@@ -112,7 +112,7 @@ class LocationFlow {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             title: const Text('Konum icazəsi rədd edilib', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             content: const Text(
-              'UstaGo-ya konum icazəsi verilməyib. Cari mövqeyinizi avtomatik tapmaq üçün tətbiqin '
+              'VipGo-ya konum icazəsi verilməyib. Cari mövqeyinizi avtomatik tapmaq üçün tətbiqin '
               'parametrlərində "Konum" icazəsini aktivləşdirin. İstəsəniz, konumu xəritədə əl ilə də seçə bilərsiniz.',
               style: TextStyle(fontSize: 13.5, height: 1.4),
             ),

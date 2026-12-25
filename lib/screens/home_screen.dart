@@ -211,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             .where((id) => id.isNotEmpty)
             .toSet();
 
-        final authorName = (ttUser?['display_name'] ?? user.displayName ?? 'UstaGo').toString();
+        final authorName = (ttUser?['display_name'] ?? user.displayName ?? 'VipGo').toString();
         for (final raw in ttVideos) {
           if (raw is! Map) continue;
           final vid = raw.cast<String, dynamic>();
@@ -427,7 +427,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ..showSnackBar(
           const SnackBar(
             duration: Duration(seconds: 4),
-            content: Text('TikTok bağlamaq üçün əvvəlcə UstaGo hesabına daxil olun.'),
+            content: Text('TikTok bağlamaq üçün əvvəlcə VipGo hesabına daxil olun.'),
             backgroundColor: Colors.orange,
           ),
         );
@@ -783,7 +783,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 backgroundColor: Color(0xFF1769D2),
                 child: Icon(Icons.support_agent_rounded, color: Colors.white, size: 26),
               ),
-              title: const Text('UstaGo Rəsmi Dəstək', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              title: const Text('VipGo Rəsmi Dəstək', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
               subtitle: const Text('Sualınız və ya təklifiniz var? 7/24 əlaqə üçün toxunun.'),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Color(0xFF1769D2)),
               onTap: _showSupportDialog,
@@ -814,7 +814,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'UstaGo platformasında hər bir ustanın profilində birbaşa "Zəng Et" və "WhatsApp" düymələri yerləşdirilib. Bu sayədə usta ilə gözləmədən, ən sürətli şəkildə əlaqə saxlayıb qiymət və vaxt təyin edə bilərsiniz.',
+                  'VipGo platformasında hər bir ustanın profilində birbaşa "Zəng Et" və "WhatsApp" düymələri yerləşdirilib. Bu sayədə usta ilə gözləmədən, ən sürətli şəkildə əlaqə saxlayıb qiymət və vaxt təyin edə bilərsiniz.',
                   style: TextStyle(color: Color(0xFF64748B), fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 14),
@@ -881,7 +881,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: const [
                       Text(
-                        'UstaGo Dəstək Xidməti',
+                        'VipGo Dəstək Xidməti',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       Text(
@@ -955,7 +955,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
               onTap: () async {
                 Navigator.pop(ctx);
-                final uri = Uri.parse('mailto:mirze3838@gmail.com?subject=UstaGo%20K%C3%B6m%C9%99k');
+                final uri = Uri.parse('mailto:mirze3838@gmail.com?subject=VipGo%20K%C3%B6m%C9%99k');
                 if (await canLaunchUrl(uri)) {
                   await launchUrl(uri);
                 }
@@ -1252,12 +1252,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ExpansionTile(
                 initiallyExpanded: true,
                 leading: const Icon(Icons.question_answer_outlined, color: Color(0xFF1769D2)),
-                title: const Text('UstaGo xidmətləri ödənişlidirmi?', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                title: const Text('VipGo xidmətləri ödənişlidirmi?', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                 children: const [
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
                     child: Text(
-                      'Xeyr! UstaGo həm müştərilər, həm də ustalar üçün tamamilə PULSUZDUR. Qeydiyyatdan keçmək, usta axtarmaq, Shorts video paylaşmaq və zəng etmək ödənişsizdir.',
+                      'Xeyr! VipGo həm müştərilər, həm də ustalar üçün tamamilə PULSUZDUR. Qeydiyyatdan keçmək, usta axtarmaq, Shorts video paylaşmaq və zəng etmək ödənişsizdir.',
                       style: TextStyle(color: Color(0xFF475569), fontSize: 13, height: 1.4),
                     ),
                   ),
@@ -1340,7 +1340,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: 20),
               Center(
                 child: Text(
-                  'UstaGo v1.0.0 (Bütün hüquqlar qorunur)',
+                  'VipGo v1.0.0 (Bütün hüquqlar qorunur)',
                   style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
                 ),
               ),
@@ -2160,7 +2160,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       icon: Icons.celebration,
                       iconBg: Colors.amber.shade100,
                       iconColor: Colors.amber.shade900,
-                      title: 'UstaGo-ya Xoş Gəlmisiniz! 🎉',
+                      title: 'VipGo-ya Xoş Gəlmisiniz! 🎉',
                       body: 'Azərbaycanın peşəkar usta və xidmət platformasındasınız. Rahatlıqla usta tapın və ya sifariş qəbul edin.',
                       time: 'İndi',
                       isUnread: unreadBeforeOpen >= 1,
@@ -2295,7 +2295,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'UstaGo',
+                          'VipGo',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 24,
@@ -6126,7 +6126,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           const SizedBox(height: 8),
           Text(
             consent
-                ? 'Dəqiq konumunuz UstaGo xəritəsində yaxınlıqdakı istifadəçilərə göstərilir. İstənilən vaxt söndürə bilərsiniz.'
+                ? 'Dəqiq konumunuz VipGo xəritəsində yaxınlıqdakı istifadəçilərə göstərilir. İstənilən vaxt söndürə bilərsiniz.'
                 : 'Konum paylaşımı bağlıdır. Xəritədə dəqiq koordinatınız göstərilmir (yalnız $city rayon/şəhər adı görünür).',
             style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
           ),
@@ -6158,7 +6158,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     title: const Text('Konumu paylaşmaq istəyirsiniz?'),
                     content: const Text(
-                      'Konumunuz yalnız təsdiq etdikdən sonra ictimai profildə və UstaGo xəritəsində göstəriləcək.',
+                      'Konumunuz yalnız təsdiq etdikdən sonra ictimai profildə və VipGo xəritəsində göstəriləcək.',
                       style: TextStyle(fontSize: 13.5),
                     ),
                     actions: [
@@ -6739,7 +6739,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
                     onTap: () {
                       Navigator.pop(ctx);
-                      final name = (userData?['fullName'] ?? 'UstaGo Ustası').toString();
+                      final name = (userData?['fullName'] ?? 'VipGo Ustası').toString();
                       final phone = (userData?['phone'] ?? '').toString();
                       final category = (userData?['category'] ?? userData?['trade'] ?? '').toString();
                       _shareUserProfile(name, phone, category);
@@ -7059,7 +7059,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
                     Text(
-                      'Tətbiq: UstaGo (TikTok Login Kit)',
+                      'Tətbiq: VipGo (TikTok Login Kit)',
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                     ),
                     SizedBox(height: 4),
@@ -7069,7 +7069,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                     SizedBox(height: 6),
                     Text(
-                      'UstaGo profilinizi TikTok ilə bağlayaraq profil məlumatınızı təsdiqləyə və TikTok videolarınızı avtomatik nümayiş etdirə bilərsiniz.',
+                      'VipGo profilinizi TikTok ilə bağlayaraq profil məlumatınızı təsdiqləyə və TikTok videolarınızı avtomatik nümayiş etdirə bilərsiniz.',
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
@@ -7284,7 +7284,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Profili Paylaşmaq (WhatsApp, Telegram, Sistem Paylaşımı)
   Future<void> _shareUserProfile(String displayName, String? phone, String? category) async {
     final buffer = StringBuffer();
-    buffer.writeln('🛠️ UstaGo Peşəkar Usta Profili: $displayName');
+    buffer.writeln('🛠️ VipGo Peşəkar Usta Profili: $displayName');
     if (category != null && category.trim().isNotEmpty) {
       buffer.writeln('📋 Xidmət Sahəsi: $category');
     }
@@ -7292,13 +7292,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       buffer.writeln('📞 Əlaqə: $phone');
     }
     buffer.writeln('🌐 Platforma: https://ustago-app.github.io/ustago/');
-    buffer.writeln('Peşəkar ustaları UstaGo-da dərhal tapın və əlaqə saxlayın!');
+    buffer.writeln('Peşəkar ustaları VipGo-da dərhal tapın və əlaqə saxlayın!');
 
     final text = buffer.toString();
     try {
       await Share.share(
         text,
-        subject: 'UstaGo Profil: $displayName',
+        subject: 'VipGo Profil: $displayName',
       );
     } catch (_) {
       Clipboard.setData(ClipboardData(text: text));
@@ -7585,7 +7585,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// UstaGo brendinə uyğun Statistika Sütunu (İşlərim, Video İşlər, Reytinq)
+  /// VipGo brendinə uyğun Statistika Sütunu (İşlərim, Video İşlər, Reytinq)
   Widget _buildUstaStatItem({
     required String count,
     required String label,
@@ -7626,7 +7626,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Dairəvi Bölmələr (UstaGo Highlights / Xidmətlər, Əlaqə, Məkan, TikTok)
+  /// Dairəvi Bölmələr (VipGo Highlights / Xidmətlər, Əlaqə, Məkan, TikTok)
   Widget _buildHighlightCircle({
     required IconData icon,
     required Color iconColor,
@@ -7733,7 +7733,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (normRole == 'satici' || normRole == 'satıcı' || normRole == 'seller') {
       defaultBio = 'Tikinti materialları, təmir alətləri və avadanlıqların sərfəli satışı.';
     } else if (normRole == 'musteri' || normRole == 'müştəri' || normRole == 'customer') {
-      defaultBio = 'UstaGo istifadəçisi. Tikinti və təmir sifarişləri.';
+      defaultBio = 'VipGo istifadəçisi. Tikinti və təmir sifarişləri.';
     }
 
     final String bio = (userData?['bio'] != null && (userData!['bio'] as String).trim().isNotEmpty)
@@ -7866,12 +7866,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                 const SizedBox(height: 8),
 
-                // Yuxarı Sətir: Dairəvi Avatar (UstaGo Ring) + 3 Göstərici Sütunu
+                // Yuxarı Sətir: Dairəvi Avatar (VipGo Ring) + 3 Göstərici Sütunu
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Row(
                     children: [
-                      // Avatar (UstaGo firuzəyi-göy brend halqası ilə)
+                      // Avatar (VipGo firuzəyi-göy brend halqası ilə)
                       Stack(
                         children: [
                           Container(
@@ -7880,7 +7880,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               shape: BoxShape.circle,
                               gradient: LinearGradient(
                                 colors: [
-                                  Color(0xFF1E88E5), // UstaGo Royal Blue
+                                  Color(0xFF1E88E5), // VipGo Royal Blue
                                   Color(0xFF00D2FF), // Parlaq Firuzəyi Cyan
                                   Color(0xFF059669), // Zümrüd Yaşıl
                                 ],
@@ -8144,7 +8144,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                 const SizedBox(height: 10),
 
-                // Dairəvi Hekayələr (UstaGo Highlights / Önə Çıxarılanlar)
+                // Dairəvi Hekayələr (VipGo Highlights / Önə Çıxarılanlar)
                 SizedBox(
                   height: 92,
                   child: ListView(
@@ -8671,7 +8671,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               const SizedBox(height: 6),
                               Text(
                                 isOwner
-                                    ? 'Hələlik heç bir mağaza yaratmamısınız. Öz mağazanızı açaraq tikinti malları və alətlərinizi UstaGo-da satın!'
+                                    ? 'Hələlik heç bir mağaza yaratmamısınız. Öz mağazanızı açaraq tikinti malları və alətlərinizi VipGo-da satın!'
                                     : 'Bu istifadəçinin hələlik heç bir aktiv mağaza elanı yoxdur.',
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.4),

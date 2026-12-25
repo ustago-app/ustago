@@ -1,4 +1,4 @@
-// UstaGo — GPS / konum icazəsi üçün vahid servis.
+// VipGo — GPS / konum icazəsi üçün vahid servis.
 // Android: MainActivity.kt daxilindəki "com.ustago.app/location" MethodChannel.
 // Web: brauzerin navigator.geolocation API-si.
 import 'location_helper_io.dart' if (dart.library.html) 'location_helper_web.dart' as impl;
