@@ -212,7 +212,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             .toSet();
 
         final authorName = (ttUser?['display_name'] ?? user.displayName ?? 'VipGo').toString();
-        for (final raw in ttVideos) {
+        final baseMs = DateTime.now().millisecondsSinceEpoch;
+        for (int idx = 0; idx < ttVideos.length; idx++) {
+          final raw = ttVideos[idx];
           if (raw is! Map) continue;
           final vid = raw.cast<String, dynamic>();
           final videoId = (vid['id'] ?? '').toString();
@@ -224,6 +226,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             syncedCount++;
             continue;
           }
+          final rawCreateTime = vid['create_time'];
+          final int createSec = rawCreateTime is int
+              ? rawCreateTime
+              : int.tryParse(rawCreateTime?.toString() ?? '') ?? 0;
+          final Timestamp createdTs = createSec > 0
+              ? Timestamp.fromMillisecondsSinceEpoch(createSec * 1000)
+              : Timestamp.fromMillisecondsSinceEpoch(baseMs - idx);
           await FirebaseFirestore.instance.collection('shorts').add({
             'userId': user.uid,
             'authorName': authorName,
@@ -239,7 +248,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             'likedBy': <String>[],
             'commentsCount': 0,
             'views': 0,
-            'createdAt': FieldValue.serverTimestamp(),
+            'createdAt': createdTs,
           });
           syncedCount++;
           addedCount++;
