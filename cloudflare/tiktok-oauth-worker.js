@@ -218,23 +218,45 @@ async function fetchUserAndVideos(accessToken) {
   );
   const userData = await userRes.json();
 
-  const videoRes = await fetch(
-    "https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,cover_image_url,share_url,embed_link,embed_html,duration,create_time",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ max_count: 20 }),
+  const allVideos = [];
+  let cursor = undefined;
+  let videoError = null;
+  const maxPages = 10; // up to 200 videos
+
+  for (let page = 0; page < maxPages; page++) {
+    const reqBody = cursor !== undefined ? { max_count: 20, cursor } : { max_count: 20 };
+    const videoRes = await fetch(
+      "https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,cover_image_url,share_url,embed_link,embed_html,duration,create_time",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(reqBody),
+      }
+    );
+    const videoData = await videoRes.json();
+    const pageVideos = videoData?.data?.videos || [];
+    allVideos.push(...pageVideos);
+
+    if (videoData?.error?.code && videoData.error.code !== "ok") {
+      videoError = videoData.error;
+      break;
     }
-  );
-  const videoData = await videoRes.json();
+
+    const hasMore = videoData?.data?.has_more === true;
+    const nextCursor = videoData?.data?.cursor;
+    if (!hasMore || nextCursor === undefined || nextCursor === null || pageVideos.length === 0) {
+      break;
+    }
+    cursor = nextCursor;
+  }
 
   return {
     user: userData?.data?.user || null,
-    videos: videoData?.data?.videos || [],
-    videoError: videoData?.error?.code && videoData.error.code !== "ok" ? videoData.error : null,
+    videos: allVideos,
+    videoError,
   };
 }
 

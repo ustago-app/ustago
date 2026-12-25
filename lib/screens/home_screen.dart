@@ -204,7 +204,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final existingSnap = await FirebaseFirestore.instance
             .collection('shorts')
             .where('userId', isEqualTo: user.uid)
-            .limit(100)
+            .limit(300)
             .get();
         final existingIds = existingSnap.docs
             .map((d) => (d.data()['videoId'] ?? '').toString())
