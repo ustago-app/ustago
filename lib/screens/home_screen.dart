@@ -9700,21 +9700,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         return InkWell(
                           onTap: () async {
                             if (videoUrl.isNotEmpty) {
-                              _ShortsVideoThumbnail.pauseAndReleaseAll();
+                              final videoItems = allItems.where((x) => x.isVideo).toList();
+                              final videoIdx = videoItems.indexOf(item);
                               await Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => FullScreenVideoViewer(
-                                    videoUrl: videoUrl,
-                                    title: data['title'] ?? 'Usta İşi',
-                                    category: data['trade'] ?? 'Shorts',
-                                    postId: item.id,
-                                    coverBase64: coverBase64,
-                                    isOwner: true,
+                                  builder: (_) => ShortsScreen(
+                                    initialIndex: videoIdx >= 0 ? videoIdx : 0,
+                                    targetUserId: uid,
                                   ),
                                 ),
                               );
-                              _ShortsVideoThumbnail.resumeAll();
                             }
                           },
                           child: Container(
@@ -9734,14 +9730,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                                   )
-                                else if (videoUrl.isNotEmpty && index < 6)
-                                  _ShortsVideoThumbnail(
-                                    key: ValueKey('short_thumb_${item.id}'),
-                                    videoUrl: videoUrl,
-                                    shortDocId: item.id,
-                                    collectionName: 'shorts',
-                                    ownerId: (data['userId'] ?? '').toString(),
-                                    fallback: const SizedBox.shrink(),
+                                else
+                                  Container(
+                                    decoration: const BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+                                      ),
+                                    ),
                                   ),
                                 Container(
                                   decoration: BoxDecoration(

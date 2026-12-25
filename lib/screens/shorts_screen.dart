@@ -65,6 +65,9 @@ class _ShortsPlayerSerial {
         } catch (_) {}
         return null;
       }
+      try {
+        await c.play();
+      } catch (_) {}
       return _active = c;
     });
   }
@@ -145,8 +148,32 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
     }
   }
 
+  void _prefetchTikTokUrls(int currentIndex, List<Map<String, dynamic>> items) {
+    for (int offset = 1; offset <= 2; offset++) {
+      final nextIdx = currentIndex + offset;
+      if (nextIdx >= items.length) break;
+      final item = items[nextIdx];
+      final rawUrl = item['videoUrl']?.toString().trim() ?? '';
+      final videoId = item['videoId']?.toString().trim() ?? '';
+      final tiktokUrl = item['tiktokUrl']?.toString().trim() ?? '';
+      final isTikTok = item['isTikTok'] == true || rawUrl.contains('tiktok.com') || tiktokUrl.isNotEmpty;
+      if (!isTikTok) continue;
+      final cacheKey = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? videoId : rawUrl);
+      if (_resolvedStreams.containsKey(cacheKey)) continue;
+      final targetLink = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? 'https://www.tiktok.com/@u/video/$videoId' : '');
+      if (targetLink.isEmpty) continue;
+      TikTokService.fetchTikTokInfo(targetLink).then((info) {
+        final direct = info?.directVideoUrl;
+        if (direct != null && direct.isNotEmpty) {
+          _resolvedStreams[cacheKey] = direct;
+        }
+      }).catchError((_) {});
+    }
+  }
+
   Future<void> _prepareVideo(int index, List<Map<String, dynamic>> items) async {
     if (_isClosing || !mounted || index < 0 || index >= items.length || _currentIndex != index) return;
+    _prefetchTikTokUrls(index, items);
 
     if (_controllers.containsKey(index)) {
       final existing = _initializing[index];
@@ -1456,6 +1483,7 @@ class _ShortVideoItem extends StatefulWidget {
 class _ShortVideoItemState extends State<_ShortVideoItem> {
   static final Map<String, Map<String, dynamic>> _authorProfileCache = {};
   bool _isPlaying = true;
+  bool _userPaused = false;
   bool _isMuted = false;
 
   int _likeCount = 0;
@@ -1526,9 +1554,11 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
     if (oldWidget.controller != widget.controller) {
       _detachListener(oldWidget.controller);
       _attachListener(widget.controller);
+      _userPaused = false;
     }
     if (!oldWidget.isCurrent && widget.isCurrent) {
       _isPlaying = true;
+      _userPaused = false;
     } else if (!widget.isCurrent && widget.controller != null && widget.controller!.value.isInitialized) {
       _isPlaying = widget.controller!.value.isPlaying;
     }
@@ -2403,9 +2433,11 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
       if (c.value.isPlaying) {
         c.pause();
         _isPlaying = false;
+        _userPaused = true;
       } else {
         c.play();
         _isPlaying = true;
+        _userPaused = false;
       }
     });
   }
@@ -2629,8 +2661,8 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
               ),
             ),
 
-          // Pause olduqda mərkəzdə Play ikonu
-          if (!_isPlaying && isReady)
+          // Pause olduqda mərkəzdə Play ikonu (yalnız istifadəçi pause etdikdə)
+          if (_userPaused && !_isPlaying && isReady)
             Center(
               child: Container(
                 padding: const EdgeInsets.all(16),
