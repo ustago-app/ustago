@@ -74,6 +74,24 @@
     </div>
   </div>
   <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get('code') || '';
+      var state = params.get('state') || '';
+      if (code && state.indexOf('app_') === 0) {
+        var deepLink = 'ustago://tiktok-callback?code=' + encodeURIComponent(code) + '&state=' + encodeURIComponent(state);
+        window.location.replace(deepLink);
+        window.addEventListener('DOMContentLoaded', function () {
+          var splash = document.getElementById('ustago-splash');
+          if (splash) {
+            splash.innerHTML = '<img src="icons/Icon-192.png" alt="ustago logo" />' +
+              '<h1>UstaGo tətbiqinə qayıdılır...</h1>' +
+              '<p>TikTok təsdiqi tamamlandı. Əgər tətbiq avtomatik açılmadısa, aşağıdakı düyməyə basın.</p>' +
+              '<a href="' + deepLink + '" style="display:inline-block;background:#FE2C55;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;">UstaGo Tətbiqini Aç</a>';
+          }
+        });
+      }
+    })();
     window.addEventListener('flutter-first-frame', function () {
       var splash = document.getElementById('ustago-splash');
       if (splash) splash.style.display = 'none';
@@ -95,7 +113,7 @@
       }
     })();
   </script>
-  <script src="flutter_bootstrap.js?v=1798211408" async></script>
+  <script src="flutter_bootstrap.js?v=1798214267" async></script>
   <footer id="ustago-legal-links" style="position:fixed;bottom:4px;left:0;right:0;text-align:center;font-family:sans-serif;font-size:11px;z-index:0;color:rgba(255,255,255,0.85);">
     <a href="privacy.html" style="color:rgba(255,255,255,0.9);margin:0 8px;">Privacy Policy</a> |
     <a href="terms.html" style="color:rgba(255,255,255,0.9);margin:0 8px;">Terms of Service</a>
