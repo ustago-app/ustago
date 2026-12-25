@@ -109255,7 +109255,7 @@ $0(){var s=0,r=A.t(t.H),q=1,p,o=this,n,m,l,k,j
 var $async$$0=A.o(function(a,b){if(a===1){p=b
 s=q}while(true)switch(s){case 0:B.c.T(o.b.a.a)
 o.c.$1(new A.aJV(o.a))
-n=u.B+A.b9L()
+n=u.B+A.b9L()+"&disable_auto_auth=1"
 q=3
 m=A.dc(n,0,null)
 s=8
@@ -115831,7 +115831,7 @@ $0(){var s=0,r=A.t(t.H),q,p=2,o,n=this,m,l,k,j,i
 var $async$$0=A.o(function(a,b){if(a===1){o=b
 s=p}while(true)switch(s){case 0:if(B.c.T(n.b.a.a).length===0){s=1
 break}n.c.$1(new A.aUp(n.a))
-m=u.B+A.b9L()
+m=u.B+A.b9L()+"&disable_auto_auth=1"
 p=4
 l=A.dc(m,0,null)
 s=9
