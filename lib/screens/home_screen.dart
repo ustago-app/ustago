@@ -147,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   static const String _tiktokWorkerUrl = 'https://ustago-tiktok-oauth.mirze3838.workers.dev/';
-  static const bool _useTikTokSandbox = false;
+  static const bool _useTikTokSandbox = true;
 
   Future<void> _handleTikTokOAuthCallback() async {
     final params = Uri.base.queryParameters;
