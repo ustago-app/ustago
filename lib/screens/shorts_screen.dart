@@ -14,6 +14,7 @@ import '../services/video_upload_service.dart';
 import '../services/category_city_service.dart';
 import '../services/shorts_social_service.dart';
 import '../services/tiktok_service.dart';
+import '../services/shorts_cache.dart';
 import '../services/web_oauth_helper.dart';
 import '../widgets/tiktok_embed_view.dart';
 
@@ -41,17 +42,34 @@ class _ShortsPlayerSerial {
   static Future<VideoPlayerController?> open(
     Uri url,
     bool Function() wanted, {
+    required String cacheKey,
     bool muted = false,
   }) {
     return _serial(() async {
+      final sw = Stopwatch()..start();
       await _drop();
+      final dropMs = sw.elapsedMilliseconds;
       if (!wanted()) return null;
-      final c = VideoPlayerController.networkUrl(
-        url,
-        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-      );
+
+      final options = VideoPlayerOptions(mixWithOthers: true);
+      final cached = ShortsCache.controllerFor(cacheKey, options);
+      var fromCache = cached != null;
+      var c = cached ?? VideoPlayerController.networkUrl(url, videoPlayerOptions: options);
       try {
-        await c.initialize().timeout(const Duration(seconds: 15));
+        try {
+          await c.initialize().timeout(const Duration(seconds: 15));
+        } catch (_) {
+          if (!fromCache) rethrow;
+          // Xarab fayl: əvvəlcə dispose, sonra şəbəkədən aç (yenə tək controller).
+          try {
+            await c.dispose();
+          } catch (_) {}
+          ShortsCache.discard(cacheKey);
+          if (!wanted()) return null;
+          fromCache = false;
+          c = VideoPlayerController.networkUrl(url, videoPlayerOptions: options);
+          await c.initialize().timeout(const Duration(seconds: 15));
+        }
         await c.setLooping(true);
         await c.setVolume(muted ? 0 : 1.0);
       } catch (_) {
@@ -60,15 +78,20 @@ class _ShortsPlayerSerial {
         } catch (_) {}
         rethrow;
       }
+      debugPrint('Shorts open: drop=${dropMs}ms total=${sw.elapsedMilliseconds}ms cache=$fromCache');
       if (!wanted()) {
         try {
           await c.dispose();
         } catch (_) {}
         return null;
       }
-      try {
-        await c.play();
-      } catch (_) {}
+      // Yüklənmə zamanı tətbiq arxa plana keçibsə, səs çalmasın.
+      final life = WidgetsBinding.instance.lifecycleState;
+      if (life == null || life == AppLifecycleState.resumed) {
+        try {
+          await c.play();
+        } catch (_) {}
+      }
       return _active = c;
     });
   }
@@ -167,9 +190,35 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
         final direct = info?.directVideoUrl;
         if (direct != null && direct.isNotEmpty) {
           _resolvedStreams[cacheKey] = direct;
+          // URL gec gəlibsə və cari video artıq açılıbsa, faylı indi yüklə.
+          if (mounted && !_isClosing && _controllers.containsKey(_currentIndex)) {
+            _warmCache(_currentIndex, items);
+          }
         }
       }).catchError((_) {});
     }
+  }
+
+  /// Növbəti 2 videonun tam faylını diskə yükləyir.
+  void _warmCache(int currentIndex, List<Map<String, dynamic>> items) {
+    final wanted = <MapEntry<String, String>>[];
+    for (int i = currentIndex + 1; i <= currentIndex + 2 && i < items.length; i++) {
+      final item = items[i];
+      final rawUrl = item['videoUrl']?.toString().trim() ?? '';
+      final videoId = item['videoId']?.toString().trim() ?? '';
+      final tiktokUrl = item['tiktokUrl']?.toString().trim() ?? '';
+      final cacheKey = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? videoId : rawUrl);
+      final url = _resolvedStreams[cacheKey] ?? rawUrl;
+      // Embed/səhifə linkləri video faylı deyil.
+      final isPage = url.contains('tiktok.com/') && !url.contains('.mp4') && !url.contains('tiktokcdn');
+      if (url.startsWith('https://') && !isPage) wanted.add(MapEntry(cacheKey, url));
+
+      final thumb = item['thumbnailUrl']?.toString() ?? '';
+      if (thumb.isNotEmpty) {
+        precacheImage(NetworkImage(thumb), context, onError: (_, __) {});
+      }
+    }
+    ShortsCache.prefetch(wanted);
   }
 
   Future<void> _prepareVideo(int index, List<Map<String, dynamic>> items) async {
@@ -216,12 +265,14 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
         final controller = await _ShortsPlayerSerial.open(
           Uri.parse(url),
           wanted,
+          cacheKey: cacheKey,
           muted: _muted,
         );
         if (controller != null && wanted()) {
           _controllers.clear();
           _controllers[index] = controller;
           if (mounted) setState(() {});
+          _warmCache(index, items);
         }
       } catch (error) {
         debugPrint('Video open xətası (index $index): $error');
@@ -237,12 +288,14 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
                 final retryController = await _ShortsPlayerSerial.open(
                   Uri.parse(freshUrl),
                   wanted,
+                  cacheKey: cacheKey,
                   muted: _muted,
                 );
                 if (retryController != null && wanted()) {
                   _controllers.clear();
                   _controllers[index] = retryController;
                   if (mounted) setState(() {});
+                  _warmCache(index, items);
                 }
               }
             } catch (_) {}
@@ -324,6 +377,7 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
     _pageController.dispose();
     _controllers.clear();
     _initializing.clear();
+    ShortsCache.prefetch(const []);
     _ShortsPlayerSerial.closeAll();
     super.dispose();
   }
