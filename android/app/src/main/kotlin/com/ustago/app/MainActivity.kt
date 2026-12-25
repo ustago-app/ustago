@@ -19,11 +19,43 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.ustago.app/location"
+    private val deepLinkChannelName = "com.ustago.app/deeplink"
+    private var deepLinkChannel: MethodChannel? = null
+    private var pendingDeepLink: String? = null
     private val permissionRequestCode = 4711
     private var pendingPermissionResult: MethodChannel.Result? = null
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val data = intent?.dataString
+        if (data != null && data.startsWith("ustago://")) {
+            pendingDeepLink = data
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val data = intent.dataString
+        if (data != null && data.startsWith("ustago://")) {
+            pendingDeepLink = data
+            deepLinkChannel?.invokeMethod("onDeepLink", data)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        deepLinkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deepLinkChannelName)
+        deepLinkChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getInitialLink" -> {
+                    val link = pendingDeepLink
+                    pendingDeepLink = null
+                    result.success(link)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "checkLocationStatus" -> {

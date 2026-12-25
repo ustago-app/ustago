@@ -129,10 +129,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }, onError: (_) {});
     _loadUserRole();
     _initCategoryAndCityStreams();
+    if (!kIsWeb) {
+      _deepLinkChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onDeepLink' && call.arguments is String) {
+          await _handleIncomingDeepLink(call.arguments as String);
+        }
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (kIsWeb) {
         _handleTikTokOAuthCallback();
       } else {
+        _checkInitialDeepLink();
         _autoSyncTikTokVideos();
       }
     });
@@ -153,8 +161,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   static const String _tiktokWorkerUrl = 'https://ustago-tiktok-oauth.mirze3838.workers.dev/';
   static const bool _useTikTokSandbox = false;
+  static const MethodChannel _deepLinkChannel = MethodChannel('com.ustago.app/deeplink');
   DateTime? _lastAutoTikTokSyncAt;
   bool _isAutoTikTokSyncRunning = false;
+  String? _lastHandledOAuthCode;
 
   Future<({int syncedCount, int addedCount, String? error})> _saveTikTokSyncToFirestore({
     required User user,
@@ -320,6 +330,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _checkInitialDeepLink() async {
+    try {
+      final link = await _deepLinkChannel.invokeMethod<String>('getInitialLink');
+      if (link != null && link.isNotEmpty) {
+        await _handleIncomingDeepLink(link);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _handleIncomingDeepLink(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null || uri.scheme != 'ustago' || uri.host != 'tiktok-callback') return;
+    final code = uri.queryParameters['code'];
+    final state = uri.queryParameters['state'];
+    if (code == null || code.isEmpty || state == null || !state.startsWith('app_')) return;
+    if (!WebOAuthHelper.verifyOAuthState(state.substring(4))) return;
+    await _exchangeTikTokOAuthCode(code);
+  }
+
   Future<void> _handleTikTokOAuthCallback() async {
     final params = Uri.base.queryParameters;
     final code = params['code'];
@@ -340,6 +369,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await _autoSyncTikTokVideos();
       return;
     }
+
+    await _exchangeTikTokOAuthCode(code);
+  }
+
+  Future<void> _exchangeTikTokOAuthCode(String code) async {
+    if (_lastHandledOAuthCode == code) return;
+    _lastHandledOAuthCode = code;
 
     User? user = FirebaseAuth.instance.currentUser;
     if (user == null) {
@@ -463,6 +499,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      if (!kIsWeb) {
+        _checkInitialDeepLink();
+      }
       _autoSyncTikTokVideos();
     }
   }
@@ -7034,6 +7073,58 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ],
           ),
           actions: [
+            if (user != null)
+              TextButton(
+                onPressed: isSyncing
+                    ? null
+                    : () async {
+                        setDlgState(() {
+                          isSyncing = true;
+                          statusMsg = 'Mövcud videolar və TikTok linki silinir...';
+                        });
+                        try {
+                          final snap = await FirebaseFirestore.instance
+                              .collection('shorts')
+                              .where('userId', isEqualTo: user.uid)
+                              .limit(150)
+                              .get();
+                          for (final d in snap.docs) {
+                            await d.reference.delete();
+                          }
+                          await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+                            'tiktokConnected': false,
+                            'tiktokHandle': '',
+                            'updatedAt': FieldValue.serverTimestamp(),
+                          }, SetOptions(merge: true));
+                          await FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(user.uid)
+                              .collection('given_reviews')
+                              .doc('_tiktok_sync')
+                              .delete();
+                          handleCtrl.clear();
+                          _lastAutoTikTokSyncAt = null;
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (parentCtx.mounted) {
+                            ScaffoldMessenger.of(parentCtx)
+                              ..clearSnackBars()
+                              ..showSnackBar(
+                                SnackBar(
+                                  duration: const Duration(seconds: 3),
+                                  content: Text('${snap.docs.length} video və TikTok bağlantısı silindi!'),
+                                  backgroundColor: Colors.orange,
+                                ),
+                              );
+                          }
+                        } catch (e) {
+                          setDlgState(() {
+                            isSyncing = false;
+                            statusMsg = 'Silinmə xətası: $e';
+                          });
+                        }
+                      },
+                child: const Text('Videoları və Linki Sil', style: TextStyle(color: Colors.redAccent)),
+              ),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Bağla', style: TextStyle(color: Colors.white54)),
@@ -7057,7 +7148,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                       // Rəsmi TikTok OAuth linkini açırıq
                       const clientKey = _useTikTokSandbox ? 'sbaw8e3o1bgxt1g1lv' : 'awpb26awety2fr61';
-                      final oauthState = WebOAuthHelper.createOAuthState();
+                      final rawOAuthState = WebOAuthHelper.createOAuthState();
+                      final oauthState = kIsWeb ? rawOAuthState : 'app_$rawOAuthState';
                       final authUrl =
                           'https://www.tiktok.com/v2/auth/authorize/?client_key=$clientKey&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=$oauthState';
                       try {

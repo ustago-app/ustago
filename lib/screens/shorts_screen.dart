@@ -951,7 +951,8 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
                       });
 
                       // Rəsmi TikTok OAuth linkini açırıq
-                      final oauthState = WebOAuthHelper.createOAuthState();
+                      final rawOAuthState = WebOAuthHelper.createOAuthState();
+                      final oauthState = kIsWeb ? rawOAuthState : 'app_$rawOAuthState';
                       final authUrl =
                           'https://www.tiktok.com/v2/auth/authorize/?client_key=awpb26awety2fr61&scope=user.info.basic,video.list&response_type=code&redirect_uri=https://ustago-app.github.io/ustago/&state=$oauthState';
                       try {
