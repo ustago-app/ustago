@@ -2628,9 +2628,7 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
         children: [
           // 0. VİDEO EKRANI (NATIVE PLAYER VƏ YA FALLBACK TIKTOK EMBED)
           if (hasNativeController) ...[
-            if (!isReady)
-              _buildCoverImage(widget.data),
-            if (isReady)
+            if (isReady && c.value.size.width > 0 && c.value.size.height > 0)
               Container(
                 color: Colors.black,
                 alignment: Alignment.center,
@@ -2638,7 +2636,9 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
                   aspectRatio: _correctAspectRatio(c),
                   child: VideoPlayer(c),
                 ),
-              ),
+              )
+            else
+              _buildCoverImage(widget.data),
           ] else if (isTikTok && kIsWeb)
             TikTokEmbedView(
               videoId: (widget.data['videoId'] ?? '').toString(),
