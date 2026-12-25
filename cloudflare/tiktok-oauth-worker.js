@@ -221,7 +221,7 @@ async function fetchUserAndVideos(accessToken) {
   const allVideos = [];
   let cursor = undefined;
   let videoError = null;
-  const maxPages = 10; // up to 200 videos
+  const maxPages = 40; // up to 800 videos
 
   for (let page = 0; page < maxPages; page++) {
     const reqBody = cursor !== undefined ? { max_count: 20, cursor } : { max_count: 20 };
