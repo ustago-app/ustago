@@ -235,7 +235,6 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final userUpdate = <String, dynamic>{
         'tiktokConnected': true,
-        'tiktokConnectedAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
       if (ttUser != null && (ttUser['display_name'] ?? '').toString().isNotEmpty) {
