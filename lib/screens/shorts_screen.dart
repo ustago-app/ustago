@@ -150,7 +150,7 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
   }
 
   void _prefetchTikTokUrls(int currentIndex, List<Map<String, dynamic>> items) {
-    for (int offset = 1; offset <= 2; offset++) {
+    for (int offset = 1; offset <= 3; offset++) {
       final nextIdx = currentIndex + offset;
       if (nextIdx >= items.length) break;
       final item = items[nextIdx];
@@ -279,15 +279,7 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
       if (mounted) setState(() {});
       await _prepareVideo(index, items);
       if (!mounted || _isClosing || _currentIndex != index) return;
-
-      final controller = _controllers[index];
-      if (controller != null && controller.value.isInitialized && !controller.value.hasError) {
-        try {
-          await controller.setVolume(_muted ? 0 : 1.0);
-          await controller.play();
-        } catch (_) {}
-        if (mounted) setState(() {});
-      }
+      if (mounted) setState(() {});
     }
   }
 
@@ -2647,7 +2639,7 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
                   child: VideoPlayer(c),
                 ),
               ),
-          ] else if (isTikTok)
+          ] else if (isTikTok && kIsWeb)
             TikTokEmbedView(
               videoId: (widget.data['videoId'] ?? '').toString(),
               embedUrl: widget.data['embedUrl']?.toString() ?? widget.data['videoUrl']?.toString(),
@@ -2655,7 +2647,9 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
               title: widget.data['title']?.toString(),
               authorName: widget.data['artisanName']?.toString(),
               thumbnailUrl: widget.data['thumbnailUrl']?.toString(),
-            ),
+            )
+          else
+            _buildCoverImage(widget.data),
 
           // Video buferlənərkən zərif balaca fırlanan çarx (yalnız video ifa olunmursa göstərilir)
           if (c != null && isReady && c.value.isBuffering && !c.value.isPlaying)
