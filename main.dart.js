@@ -116560,8 +116560,8 @@ a1=q?d.gaqb():c
 l=t.p
 k=A.a([],l)
 if(q){j=A.a([],l)
-if(!a3)j.push(d.Ro(d.a.c))
-if(a3)j.push(A.G(B.N,new A.C9(d.ae9(a2),new A.zO(a2,c),c),B.f,B.z,c,c,c,c,c,c,c,c,c))
+if(a3&&a2.a.as.a>0&&a2.a.as.b>0)j.push(A.G(B.N,new A.C9(d.ae9(a2),new A.zO(a2,c),c),B.f,B.z,c,c,c,c,c,c,c,c,c))
+else j.push(d.Ro(d.a.c))
 B.b.I(k,j)}else{j=d.a
 if(r){j=J.y(j.c,"videoId")
 j=J.l(j==null?"":j)
