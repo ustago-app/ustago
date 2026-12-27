@@ -1749,7 +1749,8 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
   @override
   void didUpdateWidget(covariant _ShortVideoItem oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
+    final bool controllerChanged = oldWidget.controller != widget.controller;
+    if (controllerChanged) {
       _detachListener(oldWidget.controller);
       _attachListener(widget.controller);
       _userPaused = false;
@@ -1757,8 +1758,10 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
     if (!oldWidget.isCurrent && widget.isCurrent) {
       _isPlaying = true;
       _userPaused = false;
+    }
+    if (widget.isCurrent && (controllerChanged || !oldWidget.isCurrent) && !_userPaused) {
       final c = widget.controller;
-      if (c != null && c.value.isInitialized && !c.value.isPlaying) {
+      if (c != null && c.value.isInitialized) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted || !widget.isCurrent || _userPaused) return;
           try {
