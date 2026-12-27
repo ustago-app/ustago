@@ -451,17 +451,25 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
 
     final existingController = _controllers[index];
     if (existingController != null && existingController.value.isInitialized && !existingController.value.hasError) {
+      _controllers.removeWhere((k, _) => k != index);
+      if (mounted) setState(() {});
       try {
-        existingController.setVolume(_muted ? 0 : 1.0);
+        await existingController.setVolume(_muted ? 0 : 1.0);
         final pos = existingController.value.position;
         final dur = existingController.value.duration;
         if (dur > Duration.zero && pos >= dur - const Duration(milliseconds: 300)) {
-          existingController.seekTo(Duration.zero);
+          await existingController.seekTo(Duration.zero);
         }
-        existingController.play();
+        await existingController.play();
       } catch (_) {}
-      _controllers.removeWhere((k, _) => k != index);
-      if (mounted) setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _isClosing || _currentIndex != index) return;
+        try {
+          if (existingController.value.isInitialized && !existingController.value.isPlaying) {
+            existingController.play();
+          }
+        } catch (_) {}
+      });
       _prefetchTikTokUrls(index, items);
       _warmCache(index, items);
       _preloadNext(index + 1, items);
@@ -1749,6 +1757,17 @@ class _ShortVideoItemState extends State<_ShortVideoItem> {
     if (!oldWidget.isCurrent && widget.isCurrent) {
       _isPlaying = true;
       _userPaused = false;
+      final c = widget.controller;
+      if (c != null && c.value.isInitialized && !c.value.isPlaying) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !widget.isCurrent || _userPaused) return;
+          try {
+            if (c.value.isInitialized && !c.value.isPlaying) {
+              c.play();
+            }
+          } catch (_) {}
+        });
+      }
     } else if (!widget.isCurrent && widget.controller != null && widget.controller!.value.isInitialized) {
       _isPlaying = widget.controller!.value.isPlaying;
     }
