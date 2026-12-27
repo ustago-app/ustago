@@ -31,7 +31,7 @@ class ShortsScreen extends StatefulWidget {
 
 class _ShortsPlayerSerial {
   static Future<void> _queue = Future.value();
-  static VideoPlayerController? _active;
+  static final Map<int, VideoPlayerController> _pool = {};
 
   static Future<T> _serial<T>(Future<T> Function() job) {
     final result = _queue.then((_) => job());
@@ -40,14 +40,75 @@ class _ShortsPlayerSerial {
   }
 
   static Future<VideoPlayerController?> open(
+    int index,
     Uri url,
     bool Function() wanted, {
     required String cacheKey,
     bool muted = false,
+    bool autoPlay = true,
+    int? keepIndex,
   }) {
     return _serial(() async {
       final sw = Stopwatch()..start();
-      await _drop();
+      if (!wanted()) return null;
+
+      // Digər bütün pleyerləri dayandır; maksimum 2 controller saxla (indiki + 1 hazır).
+      final toRemove = <int>[];
+      for (final entry in _pool.entries) {
+        if (entry.key == index) continue;
+        try {
+          if (entry.value.value.isPlaying) {
+            await entry.value.pause();
+          }
+        } catch (_) {}
+        if (entry.key != keepIndex) {
+          toRemove.add(entry.key);
+        }
+      }
+      for (final k in toRemove) {
+        final old = _pool.remove(k);
+        if (old != null) {
+          try {
+            await old.dispose();
+          } catch (_) {}
+        }
+      }
+
+      // Əgər bu indeks artıq hovuzda hazırdırsa, dərhal istifadə et (0 ms keçid).
+      final existing = _pool[index];
+      if (existing != null) {
+        if (existing.value.isInitialized && !existing.value.hasError) {
+          try {
+            await existing.setVolume(muted ? 0 : 1.0);
+            if (autoPlay) {
+              final life = WidgetsBinding.instance.lifecycleState;
+              if (life == null || life == AppLifecycleState.resumed) {
+                await existing.play();
+              }
+            }
+          } catch (_) {}
+          return existing;
+        }
+        _pool.remove(index);
+        try {
+          await existing.dispose();
+        } catch (_) {}
+      }
+
+      // Hovuzda maksimum 1 digər controller qala bilər (cəmi <= 2).
+      while (_pool.length >= 2) {
+        final oldestKey = _pool.keys.firstWhere((k) => k != keepIndex, orElse: () => _pool.keys.first);
+        final old = _pool.remove(oldestKey);
+        if (old != null) {
+          try {
+            await old.pause();
+          } catch (_) {}
+          try {
+            await old.dispose();
+          } catch (_) {}
+        }
+      }
+
       final dropMs = sw.elapsedMilliseconds;
       if (!wanted()) return null;
 
@@ -60,7 +121,6 @@ class _ShortsPlayerSerial {
           await c.initialize().timeout(const Duration(seconds: 15));
         } catch (_) {
           if (!fromCache) rethrow;
-          // Xarab fayl: əvvəlcə dispose, sonra şəbəkədən aç (yenə tək controller).
           try {
             await c.dispose();
           } catch (_) {}
@@ -78,21 +138,22 @@ class _ShortsPlayerSerial {
         } catch (_) {}
         rethrow;
       }
-      debugPrint('Shorts open: drop=${dropMs}ms total=${sw.elapsedMilliseconds}ms cache=$fromCache');
+      debugPrint('Shorts open($index): drop=${dropMs}ms total=${sw.elapsedMilliseconds}ms cache=$fromCache autoPlay=$autoPlay');
       if (!wanted()) {
         try {
           await c.dispose();
         } catch (_) {}
         return null;
       }
-      // Yüklənmə zamanı tətbiq arxa plana keçibsə, səs çalmasın.
-      final life = WidgetsBinding.instance.lifecycleState;
-      if (life == null || life == AppLifecycleState.resumed) {
-        try {
-          await c.play();
-        } catch (_) {}
+      if (autoPlay) {
+        final life = WidgetsBinding.instance.lifecycleState;
+        if (life == null || life == AppLifecycleState.resumed) {
+          try {
+            await c.play();
+          } catch (_) {}
+        }
       }
-      return _active = c;
+      return _pool[index] = c;
     });
   }
 
@@ -101,9 +162,9 @@ class _ShortsPlayerSerial {
       });
 
   static Future<void> _drop() async {
-    final c = _active;
-    _active = null;
-    if (c != null) {
+    final items = _pool.values.toList();
+    _pool.clear();
+    for (final c in items) {
       try {
         await c.pause();
       } catch (_) {}
@@ -221,6 +282,63 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
     ShortsCache.prefetch(wanted);
   }
 
+  Future<void> _preloadNext(int nextIndex, List<Map<String, dynamic>> items) async {
+    if (kIsWeb || _isClosing || !mounted) return;
+    if (nextIndex < 0 || nextIndex >= items.length) return;
+    if (_controllers.containsKey(nextIndex) || _initializing.containsKey(nextIndex)) return;
+
+    final item = items[nextIndex];
+    final rawUrl = item['videoUrl']?.toString().trim() ?? '';
+    final videoId = item['videoId']?.toString().trim() ?? '';
+    final tiktokUrl = item['tiktokUrl']?.toString().trim() ?? '';
+    final isTikTok = item['isTikTok'] == true || rawUrl.contains('tiktok.com') || tiktokUrl.isNotEmpty;
+    final cacheKey = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? videoId : rawUrl);
+    String url = _resolvedStreams[cacheKey] ?? rawUrl;
+
+    if (isTikTok && _resolvedStreams[cacheKey] == null) {
+      final targetLink = tiktokUrl.isNotEmpty ? tiktokUrl : (videoId.isNotEmpty ? 'https://www.tiktok.com/@u/video/$videoId' : '');
+      if (targetLink.isNotEmpty) {
+        try {
+          final info = await TikTokService.fetchTikTokInfo(targetLink);
+          if (info?.directVideoUrl != null && info!.directVideoUrl!.isNotEmpty) {
+            url = info.directVideoUrl!;
+            _resolvedStreams[cacheKey] = url;
+          }
+        } catch (_) {}
+      }
+    }
+
+    if (url.isEmpty || _isClosing || !mounted) return;
+    final bool useNativePlayer = url.contains('.mp4') || url.contains('tiktokcdn') || !url.contains('tiktok.com');
+    if (isTikTok && !useNativePlayer) return;
+
+    final future = () async {
+      final ownerIndex = _currentIndex;
+      bool wanted() => mounted && !_isClosing && _currentIndex == ownerIndex;
+      try {
+        final controller = await _ShortsPlayerSerial.open(
+          nextIndex,
+          Uri.parse(url),
+          wanted,
+          cacheKey: cacheKey,
+          muted: _muted,
+          autoPlay: false,
+          keepIndex: ownerIndex,
+        );
+        if (controller != null && wanted()) {
+          _controllers.removeWhere((k, _) => k != ownerIndex && k != nextIndex);
+          _controllers[nextIndex] = controller;
+          if (mounted) setState(() {});
+        }
+      } catch (_) {
+      } finally {
+        _initializing.remove(nextIndex);
+      }
+    }();
+
+    _initializing[nextIndex] = future;
+  }
+
   Future<void> _prepareVideo(int index, List<Map<String, dynamic>> items) async {
     if (_isClosing || !mounted || index < 0 || index >= items.length || _currentIndex != index) return;
     _prefetchTikTokUrls(index, items);
@@ -263,16 +381,19 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
       bool wanted() => mounted && !_isClosing && _currentIndex == index;
       try {
         final controller = await _ShortsPlayerSerial.open(
+          index,
           Uri.parse(url),
           wanted,
           cacheKey: cacheKey,
           muted: _muted,
+          autoPlay: true,
         );
         if (controller != null && wanted()) {
-          _controllers.clear();
+          _controllers.removeWhere((k, _) => k != index);
           _controllers[index] = controller;
           if (mounted) setState(() {});
           _warmCache(index, items);
+          _preloadNext(index + 1, items);
         }
       } catch (error) {
         debugPrint('Video open xətası (index $index): $error');
@@ -286,16 +407,19 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
               if (freshUrl != null && freshUrl.isNotEmpty && freshUrl != url && wanted()) {
                 _resolvedStreams[cacheKey] = freshUrl;
                 final retryController = await _ShortsPlayerSerial.open(
+                  index,
                   Uri.parse(freshUrl),
                   wanted,
                   cacheKey: cacheKey,
                   muted: _muted,
+                  autoPlay: true,
                 );
                 if (retryController != null && wanted()) {
-                  _controllers.clear();
+                  _controllers.removeWhere((k, _) => k != index);
                   _controllers[index] = retryController;
                   if (mounted) setState(() {});
                   _warmCache(index, items);
+                  _preloadNext(index + 1, items);
                 }
               }
             } catch (_) {}
@@ -315,6 +439,16 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
 
     _currentIndex = index;
 
+    for (final entry in _controllers.entries) {
+      if (entry.key != index) {
+        try {
+          if (entry.value.value.isInitialized && entry.value.value.isPlaying) {
+            entry.value.pause();
+          }
+        } catch (_) {}
+      }
+    }
+
     final existingController = _controllers[index];
     if (existingController != null && existingController.value.isInitialized && !existingController.value.hasError) {
       try {
@@ -326,9 +460,13 @@ class _ShortsScreenState extends State<ShortsScreen> with WidgetsBindingObserver
         }
         existingController.play();
       } catch (_) {}
+      _controllers.removeWhere((k, _) => k != index);
       if (mounted) setState(() {});
+      _prefetchTikTokUrls(index, items);
+      _warmCache(index, items);
+      _preloadNext(index + 1, items);
     } else {
-      _controllers.clear();
+      _controllers.removeWhere((k, _) => k != index + 1 && k != index);
       if (mounted) setState(() {});
       await _prepareVideo(index, items);
       if (!mounted || _isClosing || _currentIndex != index) return;
